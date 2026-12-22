@@ -3,43 +3,219 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Giovanni X. Guevara Duque · Ingeniería del agua, presupuestos y SCADA/IoT</title>
-
-<!-- SEO -->
-<meta name="description" content="Ingeniería del agua, de la necesidad a la operación. Giovanni X. Guevara Duque convierte necesidades de agua y saneamiento en soluciones técnicas, presupuestos detallados y proyectos ejecutables, con modelación hidráulica, SCADA e IoT."/>
-<meta name="keywords" content="ingeniero de procesos, agua potable, aguas residuales, PTAR, PTAP, EPANET, EPA-SWMM, SCADA, IoT, gemelos digitales, Barcelona, Cali, Colombia"/>
-<meta name="author" content="Giovanni X. Guevara Duque"/>
+<title>Giovanny Guevara · Ingeniería del agua e inteligencia artificial</title>
+<meta name="description" content="Químico con once años en agua y saneamiento. Agentes de IA, plataformas web, simuladores 3D y análisis de datos para plantas, acueductos rurales y empresas de residuos."/>
+<meta name="author" content="Giovanny X. Guevara Duque"/>
 <link rel="canonical" href="https://giovawater.vercel.app/"/>
-<meta name="theme-color" content="#06090c"/>
-
-<!-- OpenGraph -->
+<meta name="theme-color" content="#A5D8D8"/>
 <meta property="og:type" content="website"/>
-<meta property="og:title" content="Giovanni X. Guevara Duque · Ingeniería del agua, presupuestos y SCADA/IoT"/>
-<meta property="og:description" content="Soluciones técnicas, presupuestos detallados y proyectos ejecutables en agua y saneamiento. Modelación hidráulica, SCADA e IoT."/>
+<meta property="og:title" content="Hago que el agua conteste · Giovanny Guevara"/>
+<meta property="og:description" content="Agentes de IA, plataformas web y simuladores 3D para agua y residuos, hechos por un químico con once años de planta."/>
 <meta property="og:url" content="https://giovawater.vercel.app/"/>
-<meta property="og:image" content="https://giovawater.vercel.app/assets/giovanni-field.jpg"/>
-<meta property="og:image:alt" content="Giovanni Guevara Duque en trabajo de campo"/>
+<meta property="og:image" content="https://giovawater.vercel.app/leachate-jelly/og.jpg"/>
 <meta property="og:locale" content="es_ES"/>
-<meta property="og:locale:alternate" content="en_US"/>
-<meta property="og:locale:alternate" content="fr_FR"/>
-
-<!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Giovanni X. Guevara Duque · Ingeniería del agua"/>
-<meta name="twitter:description" content="Soluciones técnicas, presupuestos y proyectos de agua y saneamiento, con modelación hidráulica, SCADA e IoT."/>
-<meta name="twitter:image" content="https://giovawater.vercel.app/assets/giovanni-field.jpg"/>
-
-<!-- Favicon (inline SVG) -->
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='0.5' y='0.5' width='21' height='21' fill='%2306090c' stroke='%23475261'/%3E%3Cpath d='M6 15 L11 5 L16 15' stroke='%234ee8d1' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='11' cy='11' r='1.5' fill='%234ee8d1'/%3E%3C/svg%3E"/>
-
-<!-- Fonts -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='8' fill='%23A5D8D8'/%3E%3Crect y='8' width='24' height='5' fill='%2317383C'/%3E%3Crect y='13' width='24' height='4' fill='%23B8975F'/%3E%3Crect y='17' width='24' height='7' fill='%233A281D'/%3E%3C/svg%3E"/>
+<!-- Old addresses of the project files (/#proyecto/<slug>) now live in /trayectoria/. -->
+<script>if (location.hash.indexOf('#proyecto/') === 0) location.replace('/trayectoria/' + location.hash);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&family=Familjen+Grotesk:wght@400;500;600&display=swap"/>
+<link rel="stylesheet" href="/src/inicio/inicio.css"/>
 </head>
 <body>
-<div id="root"></div>
-<noscript>Giovanni X. Guevara Duque · Ingeniería del agua, de la necesidad a la operación. Esta página necesita JavaScript. Contacto: lucesproject@gmail.com</noscript>
-<script type="module" src="/src/main.jsx"></script>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="hero" id="inicio">
+  <div class="wrap">
+    <nav class="nav" aria-label="Principal">
+      <a class="brand" href="#inicio">Giovanny Guevara</a>
+      <div class="nav-links">
+        <a href="#agente">Agente</a>
+        <a href="#plataformas">Plataformas</a>
+        <a href="#simuladores">Simuladores</a>
+        <a class="opcional" href="#base">Base</a>
+        <a href="#contacto">Contacto</a>
+      </div>
+    </nav>
+    <div class="hero-in">
+      <div class="hero-copy">
+        <h1>Hago que el agua conteste.</h1>
+        <p>Soy químico, con once años en agua y saneamiento. Hoy construyo agentes de IA, servidores MCP, skills, aplicaciones web y análisis de datos para plantas, acueductos rurales y empresas de residuos.</p>
+      </div>
+      <a class="diorama" id="diorama" href="/leachate-jelly/" aria-label="Abrir Leachate Jelly, la maqueta 3D interactiva">
+        <img src="/assets/inicio/diorama.webp" width="1580" height="1160" fetchpriority="high" alt="Maqueta 3D de un relleno sanitario, su planta de lixiviados y el río, cortada como un bloque de terreno"/>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+<section class="agente" id="agente" aria-labelledby="t-agente">
+  <div class="wrap">
+    <div class="agente-in">
+      <div>
+        <h2 id="t-agente">La vereda pregunta por WhatsApp. El agente responde con la fuente.</h2>
+        <p class="soft">Muchas juntas de acueducto solo tienen WhatsApp. Por eso el agente vive ahí: busca en documentos oficiales, prepara fichas y sabe cuándo debe callar. Hoy está en piloto privado.</p>
+        <p class="pide">Pruébelo con una pregunta:</p>
+        <div class="preguntas" id="preguntas">
+          <button type="button" aria-pressed="true">Necesito la ficha técnica</button>
+          <button type="button" aria-pressed="false">¿Cuánto cloro le echo al tanque?</button>
+          <button type="button" aria-pressed="false">¿De dónde saca lo que dice?</button>
+        </div>
+      </div>
+      <div class="chat">
+        <div class="chat-top"><strong>Agente del acueducto</strong><span>Conversación de ejemplo</span></div>
+        <div class="chat-log" id="chat" aria-live="polite">
+          <p class="yo">Buenas, necesito la ficha técnica del acueducto.</p>
+          <p>Claro. La preparo con los datos que su junta ya confirmó.</p>
+          <p>Me falta uno: el caudal concesionado. Si no lo tiene a mano, lo dejo marcado como pendiente.</p>
+          <p class="yo">Déjelo pendiente.</p>
+          <p>Listo. Queda en revisión y le llega por aquí en PDF.</p>
+        </div>
+      </div>
+    </div>
+    <div class="oficina">
+      <h3>La misma idea, en la oficina</h3>
+      <p>Paneles hechos con Claude que se conectan con la contabilidad en Siigo. El agente prepara y revisa; una persona aprueba.</p>
+      <span class="estado">En desarrollo</span>
+    </div>
+  </div>
+</section>
+<div class="estrato e1" aria-hidden="true"></div>
+<div class="estrato e2" aria-hidden="true"></div>
+
+<section class="plataformas" id="plataformas" aria-labelledby="t-plat">
+  <div class="wrap">
+    <h2 id="t-plat">Plataformas web</h2>
+
+    <article class="caso ancho aqualicita">
+      <div class="txt">
+        <h3>AquaLicita</h3>
+        <p>La contratación del agua en Colombia, en un mapa. Se conecta por API a los datos abiertos de SECOP II y resume las licitaciones por región y por entidad.</p>
+        <a class="btn" href="https://aqualicita.com">Explorar los datos</a>
+        <small>Captura de diciembre de 2026</small>
+      </div>
+      <img src="/assets/inicio/aqualicita.webp" width="1600" height="1058" loading="lazy" alt="Mapa de Colombia con los procesos de agua residual por departamento y los totales de 2026"/>
+    </article>
+
+    <div class="dos">
+      <article class="caso alto serecologicos">
+        <img src="/assets/inicio/serecologicos.webp" width="1334" height="728" loading="lazy" alt="Portada del sitio de Serecologicos, con fotografías de la cría de larvas"/>
+        <div class="txt">
+          <h3>Serecologicos</h3>
+          <p>La planta de mosca soldado negra de Cali contada por dentro: proceso, obra y avance. Un asistente con IA contesta a los visitantes.</p>
+          <a class="btn" href="https://serecologicos.com.co">Visitar el sitio</a>
+        </div>
+      </article>
+      <article class="caso alto biodigestor">
+        <img src="/assets/inicio/biodigestor.webp" width="1334" height="728" loading="lazy" alt="Portada del estudio del biodigestor, con la cuenta de una tonelada de residuos"/>
+        <div class="txt">
+          <h3>Biodigestor Colombia</h3>
+          <p>¿Es negocio convertir restos de comida en electricidad? Se mueven los supuestos y la página entera se recalcula, aunque la respuesta no guste.</p>
+          <a class="btn" href="https://biodigestor-colombia.vercel.app">Mover los supuestos</a>
+        </div>
+      </article>
+    </div>
+
+    <article class="caso ancho biosfera">
+      <div class="txt">
+        <h3>Biosfera</h3>
+        <p>Web para un gestor de residuos industriales en Yumbo. El visitante sigue un lote por la línea de cribado en 3D, de la tolva a la clasificación.</p>
+        <span class="estado">Diseño propuesto</span>
+      </div>
+      <img src="/assets/inicio/biosfera.webp" width="1530" height="800" loading="lazy" alt="Línea de cribado en 3D con tolva, banda, tromel y plataforma de clasificación"/>
+    </article>
+  </div>
+</section>
+
+<section class="ptl" id="simuladores" aria-labelledby="t-ptl">
+  <div class="wrap ptl-txt">
+    <h2 id="t-ptl">Una planta de lixiviados que se recorre antes de pisarla</h2>
+    <div>
+      <p>Simulador 3D de la planta de Buenaventura: nueve etapas, del relleno sanitario a la laguna, con cada equipo explicado. Los valores son supuestos de cálculo, no mediciones.</p>
+      <a class="btn" id="abrir-ptl" href="/ptl-buenaventura/">Recorrer la planta</a>
+    </div>
+  </div>
+  <div class="visor" id="visor">
+    <img src="/assets/inicio/ptl.webp" width="2500" height="1440" loading="lazy" alt="Vista general del simulador: relleno sanitario, planta de tratamiento de lixiviados y laguna final"/>
+  </div>
+</section>
+
+<section class="lab" aria-labelledby="t-lab">
+  <div class="wrap">
+    <h2 id="t-lab">Laboratorio abierto</h2>
+    <div class="rejilla">
+      <a class="pieza grande" href="/configurador-ptar/">
+        <img src="/assets/inicio/configurador.webp" width="1300" height="814" loading="lazy" alt="Planta de aguas residuales armada en 3D: rejillas, desarenador, UASB, filtro percolador y sedimentador"/>
+        <h3>Configurador de plantas</h3>
+        <p>Se escribe la población y la planta de aguas residuales se arma sola.</p>
+      </a>
+      <a class="pieza grande" href="/simulador-matadero/">
+        <img src="/assets/inicio/matadero.webp" width="1300" height="799" loading="lazy" alt="Hoja de cálculo del simulador de aguas de matadero, con parámetros y cumplimiento"/>
+        <h3>Aguas de matadero</h3>
+        <p>Balance de masa con la fuente de cada eficiencia. Prototipo.</p>
+      </a>
+      <a class="pieza" href="/engineering-objects/">
+        <img src="/assets/eo-dec.jpg" width="1200" height="960" loading="lazy" alt="Corte 3D de un decantador circular con sus medidas"/>
+        <h3>Equipos que se calculan</h3>
+        <p>Cambia el caudal y el decantador se redimensiona completo.</p>
+      </a>
+      <a class="pieza" href="/trayectoria/#proyecto/gemelo-digital-la-voragine">
+        <img src="/assets/inicio/soledad.webp" width="1300" height="869" loading="lazy" alt="Modelo 3D de la planta de agua potable La Soledad sobre su terreno"/>
+        <h3>Gemelo de La Soledad</h3>
+        <p>Una planta rural de Cali modelada sobre su terreno.</p>
+      </a>
+      <a class="pieza jelly" href="/leachate-jelly/">
+        <img src="/assets/inicio/diorama.webp" width="1580" height="1160" loading="lazy" alt="Maqueta de relleno sanitario y planta de lixiviados"/>
+        <h3>Leachate Jelly</h3>
+        <p>La maqueta de la portada, viva: llueve, drena y trata.</p>
+      </a>
+    </div>
+  </div>
+</section>
+<div class="estrato e3" aria-hidden="true"></div>
+
+<section class="base" id="base" aria-labelledby="t-base">
+  <div class="wrap">
+    <div class="base-top">
+      <h2 id="t-base">Debajo de la IA hay once años de planta.</h2>
+      <div>
+        <p>Diseñé, presupuesté y puse en marcha sistemas de agua en Colombia. Sé qué dato falta en una planta, y quién lo necesita, porque estuve ahí.</p>
+        <a class="btn" href="/trayectoria/">Ver la trayectoria completa</a>
+      </div>
+    </div>
+    <div class="fotos">
+      <a href="/trayectoria/#proyecto/plantas-lixiviados-bma">
+        <img src="/assets/inicio/planta.webp" width="800" height="760" loading="lazy" alt="Giovanny junto a los tanques y filtros amarillos de una planta de lixiviados en Buenaventura"/>
+        <p><strong>Lixiviados, Buenaventura.</strong> Tres plantas, del proceso al SCADA.</p>
+      </a>
+      <a href="/trayectoria/#proyecto/ptaps-rurales-uaesp">
+        <img src="/assets/inicio/aerea.webp" width="922" height="518" loading="lazy" alt="Vista aérea de una planta rural de agua potable"/>
+        <p><strong>Agua potable rural, Cali.</strong> Supervisión técnica de 37 plantas.</p>
+      </a>
+      <a href="/trayectoria/#proyecto/monitoreo-automatizacion-uaesp">
+        <img src="/assets/inicio/medidores.webp" width="870" height="800" loading="lazy" alt="Dos medidores de caudal instalados en una cámara de concreto"/>
+        <p><strong>Medición en campo.</strong> Caudal instalado en diez plantas rurales.</p>
+      </a>
+    </div>
+  </div>
+</section>
+<div class="estrato e4" aria-hidden="true"></div>
+</main>
+
+<footer class="pie" id="contacto">
+  <div class="wrap">
+    <h2>Trabajo en pocos proyectos, y a fondo.</h2>
+    <a class="btn" href="mailto:lucesproject@gmail.com">Escribirme</a>
+    <div class="pie-fin">
+      <span>Giovanny X. Guevara Duque</span>
+      <span>Barcelona y Cali</span>
+      <a href="/trayectoria/">Trayectoria en español, inglés y francés</a>
+      <a href="https://github.com/Lucesdata">GitHub</a>
+    </div>
+  </div>
+</footer>
+<script type="module" src="/src/inicio/inicio.js"></script>
 </body>
 </html>

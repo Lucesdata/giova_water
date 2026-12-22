@@ -1,0 +1,1115 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Simulador PTAR Matadero</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Concepto: hoja de ingeniería de proceso. Cuadrícula tenue de dibujo, cajetín de título, datos en mono,
+   y una etiqueta de evidencia (Fuente / Analogía / Supuesto) pegada a cada número del cálculo. */
+:root {
+  --bg: #ECF1F4;
+  --surface: #FFFFFF;
+  --surface-2: #F4F7F9;
+  --ink: #10222F;
+  --ink-2: #46606F;
+  --line: #C9D5DC;
+  --line-strong: #7F95A3;
+  --accent: #0B6B8C;
+  --accent-soft: #D7EBF2;
+  --on-accent: #FFFFFF;
+  --ok: #17794A; --ok-bg: #DCF0E5;
+  --warn: #8F5400; --warn-bg: #FAEBCB;
+  --bad: #B0261F; --bad-bg: #F8D9D5;
+  --rep: #44596A; --rep-bg: #E3E9ED;
+  --grid: rgba(16, 34, 47, 0.06);
+  --f-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --f-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A141B; --surface: #112029; --surface-2: #16293A; --ink: #E3EDF2; --ink-2: #9BB1BE;
+    --line: #26404E; --line-strong: #5B7788; --accent: #4DC4E6; --accent-soft: #143645; --on-accent: #06202A;
+    --ok: #4AD08C; --ok-bg: #12382A; --warn: #F2B34C; --warn-bg: #3A2C0E; --bad: #FF8A80; --bad-bg: #40191A;
+    --rep: #A9BDC9; --rep-bg: #1D3340; --grid: rgba(227, 237, 242, 0.07);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A141B; --surface: #112029; --surface-2: #16293A; --ink: #E3EDF2; --ink-2: #9BB1BE;
+  --line: #26404E; --line-strong: #5B7788; --accent: #4DC4E6; --accent-soft: #143645; --on-accent: #06202A;
+  --ok: #4AD08C; --ok-bg: #12382A; --warn: #F2B34C; --warn-bg: #3A2C0E; --bad: #FF8A80; --bad-bg: #40191A;
+  --rep: #A9BDC9; --rep-bg: #1D3340; --grid: rgba(227, 237, 242, 0.07);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 15px/1.55 var(--f-body);
+  padding-block: 20px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+a { color: var(--accent); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num, .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+/* Cajetín de título */
+.title-block {
+  display: grid; grid-template-columns: minmax(0, 1fr); background: var(--surface);
+  border: 2px solid var(--ink); margin-bottom: 20px;
+}
+.tb-main { padding: 14px 18px 16px; border-bottom: 1px solid var(--ink); }
+.tb-main .kicker { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); font-weight: 500; }
+h1 {
+  font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+  font-size: clamp(30px, 6.4vw, 46px); line-height: 1; margin: 6px 0 6px; text-wrap: balance;
+}
+.tb-main p { margin: 0; color: var(--ink-2); max-width: 70ch; }
+.tb-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tb-cells div { padding: 8px 18px 9px; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); min-width: 0; }
+.tb-cells div:nth-child(2n) { border-right: 0; }
+.tb-cells div:nth-last-child(-n+2) { border-bottom: 0; }
+.tb-cells small { display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
+.tb-cells span { font-family: var(--f-mono); font-size: 13px; }
+@media (min-width: 760px) {
+  .title-block { grid-template-columns: minmax(0, 1fr) 360px; }
+  .tb-main { border-bottom: 0; border-right: 1px solid var(--ink); }
+}
+
+/* Rejilla principal */
+.grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+#in { order: 1; } #norm { order: 2; } #res { order: 3; } #train { order: 4; } #limits { order: 5; } #refs { order: 6; }
+@media (min-width: 1000px) {
+  .grid {
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    grid-template-areas: "in res" "norm res" "train res" "limits limits" "refs refs";
+    align-items: start;
+  }
+  #in { grid-area: in; } #norm { grid-area: norm; } #train { grid-area: train; } #res { grid-area: res; }
+  #limits { grid-area: limits; } #refs { grid-area: refs; }
+}
+.card { background: var(--surface); border: 1px solid var(--line-strong); padding: 16px 16px 18px; min-width: 0; }
+h2 {
+  font-family: var(--f-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em;
+  font-size: 21px; line-height: 1.1; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-2); margin: 20px 0 8px; font-weight: 600; }
+.lead { color: var(--ink-2); margin: 0 0 12px; font-size: 14px; }
+.hint { color: var(--ink-2); font-size: 12.5px; }
+
+/* Campos */
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 12px; }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field label { font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); font-weight: 500; }
+.field .unit { text-transform: none; letter-spacing: 0; }
+.field input, .field select, .prow input {
+  width: 100%; min-width: 0; padding: 7px 9px; background: var(--surface-2); border: 1px solid var(--line-strong);
+  border-radius: 2px; font-family: var(--f-mono); font-size: 14px;
+}
+.field select { font-family: var(--f-body); }
+.field .ref-line { font-size: 11.5px; color: var(--ink-2); min-height: 1.2em; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 2px; overflow: hidden; width: 100%; }
+.seg label {
+  flex: 1; text-align: center; padding: 7px 8px; cursor: pointer; font-size: 13px; text-transform: none; letter-spacing: 0;
+  color: var(--ink); background: var(--surface-2); border-right: 1px solid var(--line-strong);
+}
+.seg label:last-child { border-right: 0; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg input:checked + span { color: var(--on-accent); }
+.seg label:has(input:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.seg.small label { padding: 5px 6px; font-size: 12.5px; }
+
+/* Etiquetas de evidencia */
+.badge {
+  display: inline-block; font-size: 11px; line-height: 1; padding: 4px 6px 3px; border-radius: 2px; font-weight: 600;
+  letter-spacing: 0.03em; white-space: nowrap; border: 1px solid transparent;
+}
+.badge.F { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.badge.A { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.badge.S { background: var(--warn-bg); color: var(--warn); border: 1px dashed var(--warn); }
+.badge.U { background: var(--ink); color: var(--bg); }
+.badge.C { background: var(--rep-bg); color: var(--rep); border-color: var(--line-strong); }
+.refs { font-family: var(--f-mono); font-size: 12px; }
+.refs a { text-decoration: none; padding: 0 1px; }
+.refs a:hover { text-decoration: underline; }
+
+/* Tren de tratamiento */
+.stage { border: 1px solid var(--line); background: var(--surface-2); margin-bottom: 10px; }
+.stage.off { opacity: 0.6; }
+.stage-head { display: flex; align-items: center; gap: 10px; padding: 9px 10px; flex-wrap: wrap; }
+.sw { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 600; flex: 1 1 150px; min-width: 0; }
+.sw input { position: absolute; opacity: 0; }
+.sw i { width: 34px; height: 18px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface); position: relative; flex: none; }
+.sw i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--line-strong); transition: transform .15s; }
+.sw input:checked + i { background: var(--accent); border-color: var(--accent); }
+.sw input:checked + i::after { transform: translateX(16px); background: var(--on-accent); }
+.sw input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more { background: none; border: 1px solid var(--line-strong); border-radius: 2px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+.more:hover { background: var(--accent-soft); }
+.stage-sum { padding: 0 10px 9px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); }
+.stage-body { padding: 4px 10px 12px; border-top: 1px dashed var(--line-strong); }
+.stage-note { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 10px; }
+.prow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0; }
+.prow > label { flex: 1 1 96px; font-size: 13.5px; min-width: 0; }
+.prow .pin { display: inline-flex; align-items: center; gap: 4px; width: 92px; }
+.prow .pin u { text-decoration: none; color: var(--ink-2); font-size: 13px; }
+.prow .ro { font-family: var(--f-mono); font-size: 13px; width: 92px; padding-left: 9px; color: var(--ink-2); }
+.mini-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 6px 0; cursor: pointer; }
+
+/* Resultados */
+.flow { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 4px; font-size: 12.5px; }
+.flow li { display: inline-flex; align-items: center; gap: 4px; }
+.flow li span { padding: 3px 8px; border: 1px solid var(--line-strong); background: var(--surface-2); border-radius: 2px; white-space: nowrap; }
+.flow li.off span { text-decoration: line-through; color: var(--ink-2); border-style: dashed; }
+.flow li:not(:last-child)::after { content: "→"; color: var(--ink-2); }
+.verdict { padding: 11px 13px; border-left: 4px solid var(--rep); background: var(--rep-bg); margin: 0 0 14px; font-size: 14.5px; }
+.verdict.ok { border-color: var(--ok); background: var(--ok-bg); }
+.verdict.tight { border-color: var(--warn); background: var(--warn-bg); }
+.verdict.fail { border-color: var(--bad); background: var(--bad-bg); }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 4px; }
+@media (min-width: 560px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi { border: 1px solid var(--line); padding: 8px 10px; background: var(--surface-2); min-width: 0; }
+.kpi small { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.kpi strong { font-family: var(--f-mono); font-size: 20px; font-weight: 500; line-height: 1.25; display: block; overflow-wrap: anywhere; }
+.kpi span { font-size: 12px; color: var(--ink-2); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); background: var(--surface-2); font-weight: 600; }
+td.num, th.num { text-align: right; }
+tbody th { font-weight: 500; }
+.chip { display: inline-block; padding: 3px 8px; border-radius: 2px; font-size: 12.5px; font-weight: 600; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.tight { background: var(--warn-bg); color: var(--warn); }
+.chip.fail { background: var(--bad-bg); color: var(--bad); }
+.chip.report { background: var(--rep-bg); color: var(--rep); }
+.limit-note { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; }
+.conf { border: 1px solid var(--line); padding: 10px 12px; margin: 14px 0 0; font-size: 13.5px; background: var(--surface-2); }
+.conf details summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-top: 4px; }
+.conf ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.seg-wrap { margin: 4px 0 10px; }
+.bars { display: grid; gap: 7px; margin-top: 6px; }
+.bar-row { display: grid; grid-template-columns: minmax(84px, 118px) minmax(0, 1fr) 64px; gap: 8px; align-items: center; font-size: 13px; }
+.bar-row .bv { font-family: var(--f-mono); text-align: right; font-size: 12.5px; }
+.track { position: relative; height: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); min-width: 1px; }
+.bar-row.final .track i { background: var(--ink); }
+.track b { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--bad); }
+.legend { font-size: 12px; color: var(--ink-2); margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+.legend .sw-l { display: inline-block; width: 12px; height: 0; border-top: 2px dashed var(--bad); vertical-align: middle; margin-right: 5px; }
+svg.curve { width: 100%; height: auto; display: block; }
+svg.curve text { font-family: var(--f-mono); font-size: 10.5px; fill: var(--ink-2); }
+svg.curve .axis { stroke: var(--line-strong); stroke-width: 1; fill: none; }
+svg.curve .gridl { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+svg.curve .ln { stroke: var(--accent); stroke-width: 2; fill: none; }
+svg.curve .pt { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+svg.curve .cur { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+svg.curve .curl { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; }
+svg.curve text.strong { fill: var(--ink); font-weight: 500; }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; border: 1px solid var(--line); }
+.kv > div { padding: 7px 10px; border-bottom: 1px solid var(--line); min-width: 0; }
+.kv > div:nth-last-child(-n+2) { border-bottom: 0; }
+.kv > div.v { font-family: var(--f-mono); font-size: 13.5px; text-align: right; white-space: nowrap; }
+.kv small { color: var(--ink-2); display: block; font-size: 12px; line-height: 1.35; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); border-radius: 2px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:hover { filter: brightness(1.06); }
+pre.memo { white-space: pre-wrap; word-break: break-word; font-family: var(--f-mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--line); padding: 10px; margin: 8px 0 0; max-height: 360px; overflow: auto; }
+details.memo-d summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
+
+/* Límites, referencias */
+.cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cols ul { margin: 0; padding-left: 18px; }
+.cols li { margin-bottom: 6px; font-size: 14px; }
+.legend-ev { display: grid; gap: 8px; margin: 0 0 14px; }
+.legend-ev div { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; }
+.legend-ev .badge { flex: none; min-width: 70px; text-align: center; }
+ol.biblio { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+ol.biblio li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+ol.biblio li:target { background: var(--accent-soft); outline: 2px solid var(--accent); }
+ol.biblio .n { font-family: var(--f-mono); color: var(--accent); text-align: right; font-weight: 500; }
+ol.biblio .role { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+ol.biblio a { overflow-wrap: anywhere; }
+.footnote { font-size: 12.5px; color: var(--ink-2); margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="title-block">
+    <div class="tb-main">
+      <div class="kicker">Hoja de cálculo de proceso · agua residual industrial</div>
+      <h1>Simulador PTAR Matadero</h1>
+      <p>Balance de masa en estado estacionario del tren DAF, UASB y lodos activados. Cada eficiencia indica de dónde sale: fuente, analogía o supuesto, con su referencia.</p>
+    </div>
+    <div class="tb-cells">
+      <div><small>Modelo</small><span>Estado estacionario</span></div>
+      <div><small>Versión</small><span>Prototipo 0.1</span></div>
+      <div><small>Normativa</small><span>Res. 631/2015 · Dir. 91/271</span></div>
+      <div><small>Fuentes revisadas</small><span>21 oct 2026</span></div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card" id="in" aria-labelledby="h-in">
+      <h2 id="h-in">Agua cruda</h2>
+      <p class="lead">Ejemplo editable de un matadero bovino mediano. Sustitúyelo por tu caracterización de laboratorio.</p>
+      <div class="fields">
+        <div class="field"><label for="in-Q">Caudal <span class="unit">m³/d</span></label><input id="in-Q" data-k="Q" type="number" inputmode="decimal" min="1" step="10"><span class="ref-line">Ejemplo</span></div>
+        <div class="field"><label for="in-T">Temperatura <span class="unit">°C</span></label><input id="in-T" data-k="T" type="number" inputmode="decimal" min="5" max="60" step="1"><span class="ref-line">Del reactor UASB</span></div>
+        <div class="field"><label for="in-cod">DQO <span class="unit">mg/L</span></label><input id="in-cod" data-k="cod" type="number" inputmode="decimal" min="0" step="100"><span class="ref-line">Rango típico 4.500–12.000 <span class="refs"><a href="#ref-17">[17]</a></span></span></div>
+        <div class="field"><label for="in-bod">DBO₅ <span class="unit">mg/L</span></label><input id="in-bod" data-k="bod" type="number" inputmode="decimal" min="0" step="50"><span class="ref-line">Supuesto (DBO₅/DQO = 0,5)</span></div>
+        <div class="field"><label for="in-tss">SST <span class="unit">mg/L</span></label><input id="in-tss" data-k="tss" type="number" inputmode="decimal" min="0" step="50"><span class="ref-line">Rango típico 600–4.500 <span class="refs"><a href="#ref-17">[17]</a></span></span></div>
+        <div class="field"><label for="in-fog">Grasas y aceites <span class="unit">mg/L</span></label><input id="in-fog" data-k="fog" type="number" inputmode="decimal" min="0" step="10"><span class="ref-line">Rango típico 100–2.000 <span class="refs"><a href="#ref-17">[17]</a></span></span></div>
+        <div class="field"><label for="in-ntk">NTK <span class="unit">mg/L</span></label><input id="in-ntk" data-k="ntk" type="number" inputmode="decimal" min="0" step="10"><span class="ref-line">Supuesto</span></div>
+        <div class="field"><label for="in-tp">P total <span class="unit">mg/L</span></label><input id="in-tp" data-k="tp" type="number" inputmode="decimal" min="0" step="1"><span class="ref-line">Supuesto</span></div>
+      </div>
+      <div class="actions"><button type="button" class="btn ghost" id="reset">Restablecer ejemplo</button></div>
+    </section>
+
+    <section class="card" id="norm" aria-labelledby="h-norm">
+      <h2 id="h-norm">Norma de vertido</h2>
+      <div class="field">
+        <label for="norm-sel">Actividad y norma</label>
+        <select id="norm-sel"></select>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label id="dest-l">Destino del vertido</label>
+        <div class="seg" role="radiogroup" aria-labelledby="dest-l">
+          <label><input type="radio" name="dest" value="surface" checked><span>Cuerpo de agua</span></label>
+          <label><input type="radio" name="dest" value="sewer"><span>Alcantarillado</span></label>
+        </div>
+      </div>
+      <div class="fields" id="custom-box" style="margin-top:12px" hidden>
+        <div class="field"><label for="cu-cod">DQO máx.</label><input id="cu-cod" data-c="cod" type="number" inputmode="decimal" value="125"></div>
+        <div class="field"><label for="cu-bod">DBO₅ máx.</label><input id="cu-bod" data-c="bod" type="number" inputmode="decimal" value="25"></div>
+        <div class="field"><label for="cu-tss">SST máx.</label><input id="cu-tss" data-c="tss" type="number" inputmode="decimal" value="35"></div>
+        <div class="field"><label for="cu-fog">G&amp;A máx.</label><input id="cu-fog" data-c="fog" type="number" inputmode="decimal" placeholder="sin límite"></div>
+      </div>
+      <p class="hint" id="norm-hint" style="margin:10px 0 0"></p>
+    </section>
+
+    <section class="card" id="res" aria-labelledby="h-res" aria-live="polite">
+      <h2 id="h-res">Resultados</h2>
+      <ol class="flow" id="flow"></ol>
+      <div id="verdict" class="verdict"></div>
+      <div class="kpis" id="kpis"></div>
+
+      <h3>Cumplimiento del efluente final</h3>
+      <div class="tablewrap"><table id="comp"></table></div>
+      <p class="limit-note" id="limit-note"></p>
+      <div class="conf" id="conf"></div>
+
+      <h3>Perfil a lo largo del tren</h3>
+      <div class="seg small seg-wrap" role="radiogroup" aria-label="Parámetro del gráfico" id="param-seg"></div>
+      <div class="bars" id="bars"></div>
+      <div class="legend" id="bars-legend"></div>
+
+      <h3>Concentraciones por etapa (mg/L)</h3>
+      <div class="tablewrap"><table id="stages"></table></div>
+
+      <h3>Reactor UASB y biogás</h3>
+      <div id="uasb-box"></div>
+      <svg class="curve" id="curve" viewBox="0 0 400 230" role="img" aria-label="Eficiencia de DQO del UASB frente a la carga orgánica volumétrica"></svg>
+      <p class="hint" id="curve-note" style="margin:6px 0 0"></p>
+
+      <h3>Lodos y aireación</h3>
+      <div id="sludge-box"></div>
+
+      <h3>Contraste con plantas reales</h3>
+      <div id="xcheck" class="hint" style="font-size:13.5px;color:var(--ink)"></div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="copy-memo">Copiar memoria de cálculo</button>
+      </div>
+      <details class="memo-d" style="margin-top:10px"><summary>Ver la memoria de cálculo como texto</summary><pre class="memo" id="memo"></pre></details>
+    </section>
+
+    <section class="card" id="train" aria-labelledby="h-train">
+      <h2 id="h-train">Tren de tratamiento</h2>
+      <p class="lead">Activa o desactiva etapas y ajusta cada eficiencia. Un valor que cambies pasa a «Editado».</p>
+      <div id="stages-box"></div>
+    </section>
+
+    <section class="card" id="limits" aria-labelledby="h-lim">
+      <h2 id="h-lim">Cómo leer este cálculo y qué no hace</h2>
+      <div class="legend-ev">
+        <div><span class="badge F">Fuente</span><span>Valor tomado de una norma, una relación estequiométrica o un estudio sobre el mismo tipo de proceso.</span></div>
+        <div><span class="badge A">Analogía</span><span>Valor publicado en un caso parecido (otro efluente, otra escala o ensayo de laboratorio). Orienta, pero no garantiza el resultado en tu planta.</span></div>
+        <div><span class="badge S">Supuesto</span><span>Criterio de ingeniería sin fuente verificada en esta versión. Conviene reemplazarlo por datos medidos.</span></div>
+        <div><span class="badge U">Editado</span><span>Valor que cambiaste tú.</span></div>
+      </div>
+      <div class="cols">
+        <div>
+          <h3 style="margin-top:0">Alcance de la versión 0.1</h3>
+          <ul>
+            <li>Balance de masa en estado estacionario con eficiencias fijas. No hay cinética, picos de carga ni arranque.</li>
+            <li>La DQO del efluente no incluye la DQO particulada del lodo que escapa del decantador.</li>
+            <li>La demanda de oxígeno no incluye nitrificación. No se calcula energía de aireación.</li>
+            <li>No se descuenta el metano disuelto en el efluente ni se modela el sulfuro de hidrógeno.</li>
+            <li>No incluye línea de lodos, costos ni sólidos sedimentables.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="margin-top:0">Uso responsable</h3>
+          <ul>
+            <li>Los resultados son orientativos. Un diseño necesita caracterización del agua real y ensayos de tratabilidad.</li>
+            <li>En España los límites de vertido industrial se fijan en la autorización de la Confederación Hidrográfica <span class="refs"><a href="#ref-3">[3]</a></span>. Los valores de la Directiva 91/271 son solo una referencia para depuradoras urbanas.</li>
+            <li>En Colombia la autoridad ambiental competente puede exigir parámetros adicionales a los del artículo 9 <span class="refs"><a href="#ref-1">[1]</a></span>.</li>
+            <li>La siguiente fase usará el modelo dinámico ADM1 <span class="refs"><a href="#ref-19">[19]</a></span>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="refs" aria-labelledby="h-refs">
+      <h2 id="h-refs">Referencias</h2>
+      <p class="lead">Las direcciones se consultaron el 21 de octubre de 2026. Las marcadas «Contexto» no aportan ningún número al cálculo. Las notas docentes y los datos de proveedores se señalan como tales porque no son literatura revisada por pares.</p>
+      <ol class="biblio" id="biblio"></ol>
+    </section>
+  </main>
+</div>
+
+<script>
+/*
+ * Motor de cálculo — Simulador PTAR industrial (matadero)
+ * Balance de masa en estado estacionario. Concentraciones en mg/L (= g/m³), cargas en kg/d.
+ *
+ * Cada parámetro lleva un grado de evidencia:
+ *   F = valor tomado de una fuente verificada para el mismo tipo de proceso o de una relación estequiométrica
+ *   A = valor de una fuente verificada pero de un caso análogo (otro efluente, otra escala, laboratorio)
+ *   S = supuesto de ingeniería sin fuente verificada en esta versión
+ * Los números entre corchetes remiten a la lista REFS (misma numeración que la página).
+ */
+(function (root) {
+  'use strict';
+
+  var PARAMS = ['cod', 'bod', 'tss', 'fog', 'ntk', 'tp'];
+  var LABELS = { cod: 'DQO', bod: 'DBO₅', tss: 'SST', fog: 'Grasas y aceites', ntk: 'NTK', tp: 'P total' };
+  var SHORT = { cod: 'DQO', bod: 'DBO₅', tss: 'SST', fog: 'G&A', ntk: 'NTK', tp: 'P tot.' };
+
+  // ---- Constantes de proceso -------------------------------------------------
+  var CONST = {
+    // 0,35 m³ CH4/kg DQO a 0 °C y 1 atm = 22,414 L/mol ÷ 64 g DQO/mol CH4  [13][14][15]
+    ch4PerKgCod: { v: 0.35, ev: 'F', refs: [13, 14, 15] },
+    // 1,42 g DQO/g SSV = 160/113 (C5H7O2N)  [13]
+    codPerVss: { v: 1.42, ev: 'F', refs: [13] },
+    // 14/113 = 0,124 kg N/kg biomasa (C5H7O2N)  [13]
+    nInBiomass: { v: 0.124, ev: 'F', refs: [13] },
+    pInBiomass: { v: 0.02, ev: 'S', refs: [] },
+    // Rendimiento neto anaerobio 0,04 g SSV/g DQO (ejemplo resuelto en el material docente)  [13]
+    yUasb: { v: 0.04, ev: 'A', refs: [13] },
+    // Lodos activados, aireación prolongada: 0,5 kg biomasa/kg DBO eliminada  [16]
+    yAs: { v: 0.5, ev: 'A', refs: [16] },
+    // Fracción de CH4 en el biogás: 65 % [13], 75–85 % lácteo [15], 45–75 % típico [18]
+    ch4Fraction: { v: 0.70, ev: 'A', refs: [13, 15, 18] },
+    // PCI del biogás 16–28 MJ/m³  [18]
+    lhvBiogasMJ: { min: 16, max: 28, ev: 'F', refs: [18] }
+  };
+
+  // ---- Curva empírica de eficiencia del UASB frente a la carga orgánica ---------
+  // (OLR en kg DQO/m³·d → eliminación de DQO en %). Cuatro puntos de estudios distintos.
+  var UASB_POINTS = [
+    { olr: 0.4, eff: 90, refs: [7], note: 'UASB, ≈90 % de DQO a 0,4 kg/m³·d (citado en la revisión)' },
+    { olr: 0.8, eff: 86, refs: [5], note: 'UASB de laboratorio, matadero, TRH 12 h' },
+    { olr: 9, eff: 75, refs: [4], note: 'UASB, matadero, TRH 12 h; el estudio indica «más de 75 %» (se usa 75 %)' },
+    { olr: 15, eff: 50, refs: [7], note: 'La revisión indica «menos de 50 %» a 15 kg/m³·d (se usa 50 %)' }
+  ];
+
+  function uasbEfficiency(olr) {
+    var p = UASB_POINTS;
+    if (olr <= p[0].olr) return p[0].eff;
+    if (olr >= p[p.length - 1].olr) return p[p.length - 1].eff;
+    for (var i = 0; i < p.length - 1; i++) {
+      if (olr >= p[i].olr && olr <= p[i + 1].olr) {
+        var t = (olr - p[i].olr) / (p[i + 1].olr - p[i].olr);
+        return p[i].eff + t * (p[i + 1].eff - p[i].eff);
+      }
+    }
+    return p[p.length - 1].eff;
+  }
+
+  // ---- Eficiencias por defecto (en %) con evidencia ---------------------------
+  function e(v, ev, refs) { return { v: v, ev: ev, refs: refs || [] }; }
+
+  var PRESETS = {
+    screen: {
+      cod: e(10, 'S'), bod: e(10, 'S'), tss: e(50, 'A', [8]),
+      fog: e(0, 'S'), ntk: e(0, 'S'), tp: e(0, 'S')
+    },
+    dafPhysical: {
+      cod: e(58, 'A', [9]), bod: e(64, 'A', [9]), tss: e(64, 'A', [9]),
+      fog: e(60, 'A', [9]), ntk: e(10, 'S'), tp: e(10, 'S')
+    },
+    dafChem: {
+      cod: e(91, 'A', [10]), bod: e(91, 'S'), tss: e(97, 'A', [10]),
+      fog: e(95, 'A', [8, 10]), ntk: e(15, 'S'), tp: e(50, 'S')
+    },
+    uasb: {
+      tss: e(30, 'S'), fog: e(50, 'S'), ntk: e(0, 'S'), tp: e(0, 'S')
+    },
+    as: {
+      cod: e(55, 'S'), bod: e(95, 'A', [7]), tss: e(0, 'S'),
+      fog: e(70, 'S'), ntk: e(0, 'S'), tp: e(0, 'S')
+    },
+    asBnr: { ntk: e(70, 'A', [7]) },
+    clar: { tss: e(95, 'S') }
+  };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function defaultConfig() {
+    return {
+      influent: { Q: 500, cod: 5000, bod: 2500, tss: 1500, fog: 500, ntk: 250, tp: 40, T: 35 },
+      stages: {
+        screen: { on: true, eff: clone(PRESETS.screen) },
+        homog: { on: true },
+        daf: { on: true, chem: false, eff: clone(PRESETS.dafPhysical) },
+        uasb: { on: true, olr: 4, manualEff: null, eff: clone(PRESETS.uasb) },
+        as: { on: true, bnr: false, eff: clone(PRESETS.as) },
+        clar: { on: true, eff: clone(PRESETS.clar) }
+      }
+    };
+  }
+
+  // ---- Límites de vertido ----------------------------------------------------------
+  // Resolución 631/2015, art. 9 (ganadería, beneficio), valores máximos permisibles en mg/L  [1]
+  var LIMITS = {
+    co_bovino: { name: 'Colombia · Beneficio de bovinos, bufalinos, equinos, ovinos y caprinos', cod: 900, bod: 450, tss: 200, fog: 50, refs: [1], sewerFactor: 1.5 },
+    co_porcino: { name: 'Colombia · Beneficio de porcinos', cod: 800, bod: 450, tss: 200, fog: 30, refs: [1], sewerFactor: 1.5 },
+    co_dual: { name: 'Colombia · Beneficio dual (bovinos y porcinos)', cod: 800, bod: 450, tss: 225, fog: 30, refs: [1], sewerFactor: 1.5 },
+    co_aves: { name: 'Colombia · Beneficio de aves de corral', cod: 650, bod: 300, tss: 100, fog: 40, refs: [1], sewerFactor: 1.5 },
+    // Directiva 91/271/CEE, anexo I, cuadro 1 (EDAR urbanas)  [2]
+    eu_urbano: { name: 'UE · Valores de referencia de la Directiva 91/271/CEE (EDAR urbanas)', cod: 125, bod: 25, tss: 35, fog: null, refs: [2, 3], sewerFactor: null },
+    custom: { name: 'Límites propios (autorización de vertido)', cod: 125, bod: 25, tss: 35, fog: null, refs: [3], sewerFactor: null }
+  };
+
+  function resolveLimits(key, dest, custom) {
+    var base = clone(LIMITS[key] || LIMITS.co_bovino);
+    if (key === 'custom' && custom) {
+      PARAMS.forEach(function (k) { if (custom[k] !== undefined) base[k] = custom[k]; });
+    }
+    var factor = 1;
+    if (dest === 'sewer' && base.sewerFactor) factor = base.sewerFactor; // art. 16 de la Res. 631 [1]
+    var out = { name: base.name, refs: base.refs, factor: factor, values: {} };
+    ['cod', 'bod', 'tss', 'fog'].forEach(function (k) {
+      out.values[k] = base[k] == null ? null : base[k] * factor;
+    });
+    out.values.ntk = null; // análisis y reporte (Res. 631, art. 9)
+    out.values.tp = null;
+    return out;
+  }
+
+  // ---- Simulación ------------------------------------------------------------------
+  function removal(c, eff) {
+    var out = {};
+    PARAMS.forEach(function (k) { out[k] = c[k] * (1 - (eff[k].v !== undefined ? eff[k].v : eff[k]) / 100); });
+    return out;
+  }
+  function pv(x) { return x && x.v !== undefined ? x.v : x; }
+  function load(Q, c) { var o = {}; PARAMS.forEach(function (k) { o[k] = Q * c[k] / 1000; }); return o; }
+
+  function simulate(cfg) {
+    var Q = cfg.influent.Q;
+    var c = {}; PARAMS.forEach(function (k) { c[k] = cfg.influent[k]; });
+    var steps = [{ id: 'in', name: 'Agua cruda', on: true, conc: clone(c), load: load(Q, c) }];
+    var info = { uasb: null, as: null };
+    var sludge = { pretreat: 0, uasb: 0, as: 0 };
+    var S = cfg.stages;
+
+    // Cribado
+    if (S.screen.on) {
+      var o1 = removal(c, S.screen.eff);
+      sludge.pretreat += Q * (c.tss - o1.tss) / 1000;
+      c = o1;
+    }
+    steps.push({ id: 'screen', name: 'Cribado fino', on: S.screen.on, conc: clone(c), load: load(Q, c) });
+
+    // Homogeneización (paso transparente en estado estacionario)
+    steps.push({ id: 'homog', name: 'Homogeneización', on: S.homog.on, conc: clone(c), load: load(Q, c) });
+
+    // DAF
+    if (S.daf.on) {
+      var o2 = removal(c, S.daf.eff);
+      sludge.pretreat += Q * ((c.tss - o2.tss) + (c.fog - o2.fog)) / 1000;
+      c = o2;
+    }
+    steps.push({ id: 'daf', name: 'Flotación DAF', on: S.daf.on, conc: clone(c), load: load(Q, c) });
+
+    // UASB
+    if (S.uasb.on) {
+      var olr = Math.max(0.05, S.uasb.olr);
+      var effCurve = uasbEfficiency(olr);
+      var manual = S.uasb.manualEff;
+      var effCod = (manual === null || manual === undefined || manual === '' || isNaN(manual)) ? effCurve : manual;
+      var codInKg = Q * c.cod / 1000;
+      var vol = codInKg > 0 ? codInKg / olr : 0;
+      var hrtH = Q > 0 ? vol / Q * 24 : 0;
+      var codRemKg = codInKg * effCod / 100;
+      var px = CONST.yUasb.v * codRemKg; // kg SSV/d
+      var o3 = {
+        cod: c.cod * (1 - effCod / 100),
+        bod: c.bod * (1 - effCod / 100),
+        tss: c.tss * (1 - pv(S.uasb.eff.tss) / 100),
+        fog: c.fog * (1 - pv(S.uasb.eff.fog) / 100),
+        ntk: Math.max(0, c.ntk - CONST.nInBiomass.v * px * 1000 / Q) * (1 - pv(S.uasb.eff.ntk) / 100),
+        tp: Math.max(0, c.tp - CONST.pInBiomass.v * px * 1000 / Q) * (1 - pv(S.uasb.eff.tp) / 100)
+      };
+      var ch4Stp = Math.max(0, CONST.ch4PerKgCod.v * (codRemKg - CONST.codPerVss.v * px)); // m³N/d
+      var tK = 273.15 + cfg.influent.T;
+      var ch4T = ch4Stp * tK / 273.15;
+      var frac = S.uasb.ch4Fraction || CONST.ch4Fraction.v;
+      var biogas = ch4Stp / frac;
+      info.uasb = {
+        olr: olr, effCurve: effCurve, effCod: effCod, manual: effCod !== effCurve,
+        volume: vol, hrtH: hrtH, codInKg: codInKg, codRemKg: codRemKg,
+        px: px, ch4Stp: ch4Stp, ch4T: ch4T, ch4Fraction: frac, biogas: biogas,
+        energyKWhMin: biogas * CONST.lhvBiogasMJ.min / 3.6,
+        energyKWhMax: biogas * CONST.lhvBiogasMJ.max / 3.6
+      };
+      sludge.uasb = px;
+      c = o3;
+    }
+    steps.push({ id: 'uasb', name: 'Reactor UASB', on: S.uasb.on, conc: clone(c), load: load(Q, c) });
+
+    // Lodos activados
+    if (S.as.on) {
+      var bodRemKg = Q * (c.bod - c.bod * (1 - pv(S.as.eff.bod) / 100)) / 1000;
+      var pxA = CONST.yAs.v * bodRemKg;
+      var effNtk = pv(S.as.eff.ntk); // la interfaz carga el preajuste de eliminación de nutrientes al activarlo
+      var o4 = {
+        cod: c.cod * (1 - pv(S.as.eff.cod) / 100),
+        bod: c.bod * (1 - pv(S.as.eff.bod) / 100),
+        tss: c.tss * (1 - pv(S.as.eff.tss) / 100) + pxA * 1000 / Q,
+        fog: c.fog * (1 - pv(S.as.eff.fog) / 100),
+        ntk: Math.max(0, c.ntk - CONST.nInBiomass.v * pxA * 1000 / Q) * (1 - effNtk / 100),
+        tp: Math.max(0, c.tp - CONST.pInBiomass.v * pxA * 1000 / Q) * (1 - pv(S.as.eff.tp) / 100)
+      };
+      var codRemA = Q * (c.cod - o4.cod) / 1000;
+      info.as = {
+        px: pxA, codRemKg: codRemA, bodRemKg: bodRemKg,
+        o2: Math.max(0, codRemA - CONST.codPerVss.v * pxA), // kg O2/d (sin demanda de nitrificación)
+        effNtk: effNtk, bnr: !!S.as.bnr
+      };
+      sludge.as = pxA;
+      c = o4;
+    }
+    steps.push({ id: 'as', name: 'Lodos activados', on: S.as.on, conc: clone(c), load: load(Q, c) });
+
+    // Decantador secundario
+    if (S.clar.on) {
+      c = Object.assign({}, c, { tss: c.tss * (1 - pv(S.clar.eff.tss) / 100) });
+    }
+    steps.push({ id: 'clar', name: 'Decantador', on: S.clar.on, conc: clone(c), load: load(Q, c) });
+
+    var raw = steps[0].conc;
+    var overall = {};
+    PARAMS.forEach(function (k) { overall[k] = raw[k] > 0 ? (1 - c[k] / raw[k]) * 100 : 0; });
+
+    return { Q: Q, steps: steps, final: clone(c), overall: overall, info: info, sludge: sludge };
+  }
+
+  // ---- Cumplimiento ----------------------------------------------------------------------
+  // Margen: «ajustado» si el valor supera el 80 % del límite (criterio de diseño de esta herramienta).
+  function evaluate(result, limits) {
+    var rows = [];
+    PARAMS.forEach(function (k) {
+      var val = result.final[k];
+      var lim = limits.values[k];
+      var status;
+      if (lim == null) status = 'report';
+      else if (val > lim) status = 'fail';
+      else if (val > 0.8 * lim) status = 'tight';
+      else status = 'ok';
+      rows.push({ key: k, value: val, limit: lim, status: status, ratio: lim ? val / lim : null });
+    });
+    return rows;
+  }
+
+  // ---- Recuento de evidencia en la configuración activa ---------------------------------
+  function evidenceTally(cfg) {
+    var t = { F: 0, A: 0, S: 0, user: 0, zero: 0 };
+    function count(effObj, keys) {
+      keys.forEach(function (k) {
+        var x = effObj[k];
+        if (!x) return;
+        if (x.edited) t.user++;
+        else if (x.ev === 'S' && x.v === 0) t.zero++; // 0 % = sin eliminación, no cuenta como supuesto
+        else t[x.ev] = (t[x.ev] || 0) + 1;
+      });
+    }
+    var S = cfg.stages;
+    if (S.screen.on) count(S.screen.eff, PARAMS);
+    if (S.daf.on) count(S.daf.eff, PARAMS);
+    if (S.uasb.on) {
+      t.A += 2; // eficiencia de DQO y DBO por curva (o manual)
+      if (S.uasb.manualEff !== null && S.uasb.manualEff !== undefined && S.uasb.manualEff !== '') { t.A -= 2; t.user += 2; }
+      count(S.uasb.eff, ['tss', 'fog', 'ntk', 'tp']);
+    }
+    if (S.as.on) count(S.as.eff, PARAMS);
+    if (S.clar.on) count(S.clar.eff, ['tss']);
+    return t;
+  }
+
+  var api = {
+    PARAMS: PARAMS, LABELS: LABELS, SHORT: SHORT, CONST: CONST, UASB_POINTS: UASB_POINTS,
+    PRESETS: PRESETS, LIMITS: LIMITS,
+    uasbEfficiency: uasbEfficiency, defaultConfig: defaultConfig, resolveLimits: resolveLimits,
+    simulate: simulate, evaluate: evaluate, evidenceTally: evidenceTally, clone: clone
+  };
+  root.PTAR = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var P = window.PTAR;
+  var cfg = P.defaultConfig();
+  var normKey = 'co_bovino', dest = 'surface', custom = { cod: 125, bod: 25, tss: 35, fog: null };
+  var chartParam = 'cod';
+  var result = null, limits = null, evalRows = null;
+
+  /* ---------- Referencias ---------- */
+  var REFS = [
+    null,
+    { t: 'Ministerio de Ambiente y Desarrollo Sostenible (Colombia). Resolución 631 de 2015, 17 de marzo, Diario Oficial 49.486. Artículos 5, 9 y 16.', u: 'https://faolex.fao.org/docs/pdf/col145327.pdf', role: 'Límites del artículo 9 para el beneficio de animales; factor 1,5 para vertido al alcantarillado (art. 16); nitrógeno y fósforo solo como análisis y reporte.', use: true },
+    { t: 'Directiva 91/271/CEE del Consejo sobre el tratamiento de las aguas residuales urbanas, anexo I, cuadro 1 (DBO₅ 25 mg/L, DQO 125 mg/L, SST 35 mg/L). Texto consultado en la versión publicada por legislation.gov.uk.', u: 'https://legislation.gov.uk/eudr/1991/271/annex/I', role: 'Valores de referencia europeos. Se aplican a depuradoras urbanas, no a vertidos industriales.', use: true },
+    { t: 'Confederación Hidrográfica del Tajo. Anuncio de autorización de vertido, BOCM n.º 95, 21 de abril de 2012 (vertido industrial «clase 1»), y Real Decreto 849/1986, Reglamento del Dominio Público Hidráulico.', u: 'https://www.bocm.es/boletin/CM_Orden_BOCM/2012/04/21/BOCM-20120421-15.PDF', role: 'Muestra que en España el límite se fija caso por caso en la autorización de vertido.', use: true },
+    { t: 'Chollom, M. N., Rathilal, S., Swalaha, F. M., Bakare, B. F. y Tetteh, E. K. (2019). Anaerobic treatment of slaughterhouse wastewater: evaluating operating conditions. WIT Transactions on Ecology and the Environment, 239, 251–262. doi:10.2495/WS190221.', u: 'https://doi.org/10.2495/WS190221', role: 'UASB con agua de matadero: más de 75 % de DQO a 9 kg DQO/m³·d y TRH de 12 h.', use: true },
+    { t: 'Chollom, M. N., Rathilal, S., Swalaha, F. M., Bakare, B. F. y Tetteh, E. K. (2017). Study of the start-up of an upflow laboratory-scale anaerobic sludge blanket for the treatment of slaughterhouse wastewater. WIT Transactions on Ecology and the Environment, 216, 123–130. doi:10.2495/WS170111.', u: 'https://doi.org/10.2495/WS170111', role: 'UASB de laboratorio: 86 % de DQO a 0,8 kg DQO/m³·d, TRH de 12 h, régimen mesofílico.', use: true },
+    { t: 'Amin et al. Treatment of slaughterhouse wastewater in an upflow anaerobic sludge blanket reactor (revista alojada en ijehe.mui.ac.ir; el año de publicación no se pudo verificar).', u: 'https://ijehe.mui.ac.ir/article_26811_bcfc99343aa8d61ab5de83e872e18a93.pdf', role: 'Dispersión del UASB con agua de matadero a 35 °C y TRH de 1,24 d: 40,5 % a 94,6 % de DQO. Solo se usa para mostrar la variabilidad.', use: true },
+    { t: 'Characterization of Slaughterhouse Wastewater and Development of Treatment Techniques: A Review. Processes, 2022, 10(7), 1300.', u: 'https://www.mdpi.com/2227-9717/10/7/1300', role: 'UASB: cerca de 90 % de DQO a 0,4 y menos de 50 % a 15 kg/m³·d. Lodos activados: 84,3 % de DQO y 98,8 % de DBO₅. Eliminación de 70 % del nitrógeno total en un biorreactor de membrana.', use: true },
+    { t: 'An improved primary wastewater treatment system for a slaughterhouse industry: a full-scale experience. Water Science and Technology, marzo de 2022.', u: 'https://doaj.org/article/2f4b5027bc844aad9f6f16ab4bb9f222', role: 'Escala real: hidrotamiz con 75 % de SS y filtro de tambor con 55 %; DAF con 95 % de grasas y aceites; tratamiento primario con más de 80 % de DQO.', use: true },
+    { t: 'BIO Web of Conferences (EEAE 2024), artículo 01022. Matadero avícola, DAF con tamiz rotativo.', u: 'https://www.bio-conferences.org/articles/bioconf/pdf/2024/41/bioconf_eeae2024_01022.pdf', role: 'DAF a escala real sin coagulante: 64 % de DBO₅, 64 % de SS, 58 % de DQO y 60 % de grasas y aceites.', use: true },
+    { t: 'Evaluating coagulation pretreatment on poultry processing wastewater for dissolved air flotation (2012). Louisiana State University, repositorio institucional.', u: 'https://repository.lsu.edu/bio_engineering_pubs/182', role: 'Ensayos de jarras con FeCl₃ y polielectrolito: 97,3 % de SST, 91 % de DQO y casi 100 % de grasas. Es un resultado de laboratorio, un límite superior.', use: true },
+    { t: 'Performance of full-scale slaughterhouse effluent treatment plant (SETP). Journal of King Saud University, Science.', u: 'https://jksus.org/performance-of-full-scale-slaughterhouse-effluent-treatment-plant-setp/', role: 'Planta real con DAF, UASB y dos etapas de lodos activados: 74,7 % de DQO, 76,8 % de DBO y 90,14 % de SST. Se usa como extremo inferior del contraste.', use: true },
+    { t: 'Abattoir Wastewater Treatment Plants. Frontiers in Environmental Science, 2022, 10, 881623. doi:10.3389/fenvs.2022.881623.', u: 'https://doi.org/10.3389/fenvs.2022.881623', role: 'Plantas con homogeneización, DAF, aireación y decantadores: 97 % de DQO y 98 % de DBO. Se usa como extremo superior del contraste.', use: true },
+    { t: 'Seoul National University OpenCourseWare. Notas docentes «Anaerobic treatment by methanogenesis» y «Anaerobic process» (material docente, no revisado por pares).', u: 'https://ocw.snu.ac.kr/sites/default/files/NOTE/9-Anaerobic%20treatment%20by%20methanogenesis.pdf', u2: 'https://ocw.snu.ac.kr/sites/default/files/NOTE/L17_Anaerobic%20process+MFC.pdf', role: '64 g DQO por mol de CH₄ (2,86 g DQO/L a 0 °C y 1 atm), V(CH₄) = 0,35·[Q·ΔS − 1,42·Px], CH₄ cercano a 65 % del biogás y rendimiento neto de 0,04 g SSV/g DQO en un ejemplo resuelto.', use: true },
+    { t: 'Ubay, G. y Öztürk, I. Anaerobic treatment of olive mill effluents (reactor UASB de laboratorio).', u: 'https://research.itu.edu.tr/tr/publications/anaerobic-treatment-of-olive-mill-effluents/', role: 'Conversión observada de 0,35 m³ de metano por kg de DQO eliminada. El año de publicación no se pudo verificar.', use: true },
+    { t: 'Ince, O. (1998). Potential energy production from anaerobic digestion of dairy wastewater. Journal of Environmental Science and Health, Part A, 33(6), 1219–1228.', u: 'https://research.itu.edu.tr/en/publications/potential-energy-production-from-anaerobic-digestion-of-dairy-was/', role: 'Filtro anaerobio con agua láctea: 75–85 % de metano en el biogás y 0,32–0,34 m³ CH₄/kg DQO eliminada.', use: true },
+    { t: 'Iowa State University, BioE 202, soluciones de la tarea 2 (material docente, no revisado por pares).', u: 'https://home.engineering.iastate.edu/leeuwen/BioE202/BioE%20202%20Assignments/Assignment%202%20solutions%20BioE%20202.doc', role: 'Aireación prolongada: cerca de 0,5 kg de biomasa por kg de DBO eliminada (rango 0,5–0,7). Corrección del volumen de gas por temperatura.', use: true },
+    { t: 'Ecologix Environmental Systems. Slaughterhouse & Rendering Plant Wastewater Treatment (datos de un proveedor de equipos, no revisado por pares).', u: 'https://www.ecologixsystems.com/?p=903', role: 'Rangos de agua cruda de matadero: DQO 4.500–12.000, SST 600–4.500 y grasas y aceites 100–2.000 mg/L.', use: true },
+    { t: 'Comisión Europea, Centro Común de Investigación. Knowledge4Policy, entrada «Biogas».', u: 'https://knowledge4policy.ec.europa.eu/glossary-item/biogas_en', role: 'Poder calorífico inferior del biogás de 16 a 28 MJ/m³ y contenido de metano de 45 a 75 % en volumen.', use: true },
+    { t: 'Batstone, D. J., Keller, J., Angelidaki, I., Kalyuzhnyi, S. V., Pavlostathis, S. G., Rozzi, A., Sanders, W. T. M., Siegrist, H. y Vavilin, V. A. (2002). The IWA Anaerobic Digestion Model No 1 (ADM1). Water Science and Technology. doi:10.2166/wst.2002.0292. También IWA Scientific and Technical Report n.º 13.', u: 'https://doi.org/10.2166/wst.2002.0292', role: 'Contexto. Modelo previsto para la Fase 2 (dinámica).', use: false },
+    { t: 'Bustillo-Lecompte, C. F. y Mehrvar, M. (2015). Slaughterhouse wastewater characteristics, treatment, and management in the meat processing industry: A review on trends and advances. Journal of Environmental Management, 161, 287–302.', u: 'https://www.sciencedirect.com/science/article/pii/S0301479715300268', role: 'Contexto. Revisión general. No se tomó ningún valor numérico de ella en esta versión.', use: false, unverifiedUrl: true },
+    { t: 'Lettinga, G. y Hulshoff Pol, L. W. (1991). UASB-process design for various types of wastewaters. Water Science and Technology, 24, 87–107.', u: null, role: 'Contexto. Referencia clásica de diseño del UASB. No se tomó ningún valor numérico de ella en esta versión.', use: false }
+  ];
+
+  var STAGE_META = {
+    screen: { name: 'Cribado fino', note: 'Retira sólidos gruesos. Solo la eliminación de SST tiene respaldo (en corrientes segregadas, 55–75 %); aquí se asume flujo mezclado y se toma 50 %.' },
+    homog: { name: 'Homogeneización', note: 'Paso transparente en estado estacionario. Su efecto real (amortiguar picos de caudal y carga) necesita el modelo dinámico de la Fase 2.' },
+    daf: { name: 'Flotación DAF', note: 'Sin coagulante usa valores de un matadero avícola a escala real. Con coagulante usa ensayos de jarras de laboratorio, que son un límite superior; las grasas se contrastan con un sistema a escala real.' },
+    uasb: { name: 'Reactor UASB', note: 'La eficiencia de DQO sale de una curva con cuatro puntos publicados (ver gráfico). Es una interpolación entre estudios distintos, no una ley física. La DBO₅ se elimina en la misma proporción.' },
+    as: { name: 'Lodos activados', note: 'La eliminación de DQO (55 %) es un valor de calibración: con él el tren completo queda dentro del rango de plantas reales publicado. La de DBO₅ viene de la literatura. Producción de lodo: 0,5 kg/kg DBO eliminada.' },
+    clar: { name: 'Decantador secundario', note: 'Captura de los sólidos del licor mezclado, incluida la biomasa producida. Valor de diseño sin fuente verificada.' }
+  };
+  var ORDER = ['screen', 'homog', 'daf', 'uasb', 'as', 'clar'];
+  var EV_TXT = { F: 'Fuente', A: 'Analogía', S: 'Supuesto', U: 'Editado' };
+
+  /* ---------- Utilidades ---------- */
+  var nfs = {};
+  function fmt(x, d) {
+    d = d === undefined ? 0 : d;
+    if (typeof x !== 'number' || !isFinite(x)) return '—';
+    if (!nfs[d]) nfs[d] = new Intl.NumberFormat('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d });
+    return nfs[d].format(x);
+  }
+  function refsHtml(arr) {
+    if (!arr || !arr.length) return '';
+    return '<span class="refs">' + arr.map(function (n) { return '<a href="#ref-' + n + '" title="Ver referencia ' + n + '">[' + n + ']</a>'; }).join('') + '</span>';
+  }
+  function $(id) { return document.getElementById(id); }
+  function badgeHtml(ev, edited, id) {
+    var k = edited ? 'U' : ev;
+    return '<span class="badge ' + k + '"' + (id ? ' id="' + id + '"' : '') + ' title="' + (k === 'F' ? 'Fuente verificada' : k === 'A' ? 'Valor de un caso análogo' : k === 'S' ? 'Supuesto sin fuente verificada' : 'Valor editado por ti') + '">' + EV_TXT[k] + '</span>';
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* ---------- Entradas ---------- */
+  function syncInputs() {
+    Object.keys(cfg.influent).forEach(function (k) { var el = $('in-' + k); if (el) el.value = cfg.influent[k]; });
+  }
+  document.querySelectorAll('#in input[data-k]').forEach(function (el) {
+    el.addEventListener('input', function () {
+      var v = parseFloat(el.value);
+      if (!isFinite(v)) return;
+      cfg.influent[el.dataset.k] = Math.max(0, v);
+      update();
+    });
+  });
+  $('reset').addEventListener('click', function () {
+    cfg = P.defaultConfig();
+    syncInputs(); buildStages(); update();
+  });
+
+  /* ---------- Norma ---------- */
+  var sel = $('norm-sel');
+  Object.keys(P.LIMITS).forEach(function (k) {
+    var o = document.createElement('option'); o.value = k; o.textContent = P.LIMITS[k].name; sel.appendChild(o);
+  });
+  sel.value = normKey;
+  sel.addEventListener('change', function () { normKey = sel.value; $('custom-box').hidden = normKey !== 'custom'; update(); });
+  document.querySelectorAll('input[name=dest]').forEach(function (r) {
+    r.addEventListener('change', function () { if (r.checked) { dest = r.value; update(); } });
+  });
+  document.querySelectorAll('#custom-box input').forEach(function (el) {
+    el.addEventListener('input', function () {
+      var v = parseFloat(el.value);
+      custom[el.dataset.c] = isFinite(v) ? v : null;
+      update();
+    });
+  });
+
+  /* ---------- Tren: tarjetas de etapa ---------- */
+  function effRow(id, k, x) {
+    return '<div class="prow" data-row="' + id + '-' + k + '">' +
+      '<label for="e-' + id + '-' + k + '">' + P.LABELS[k] + '</label>' +
+      '<span class="pin"><input id="e-' + id + '-' + k + '" data-stage="' + id + '" data-param="' + k + '" type="number" inputmode="decimal" min="0" max="100" step="1" value="' + x.v + '"><u>%</u></span>' +
+      badgeHtml(x.ev, x.edited, 'b-' + id + '-' + k) + refsHtml(x.refs) + '</div>';
+  }
+  function stageBody(id) {
+    var s = cfg.stages[id], h = '<div class="stage-note">' + STAGE_META[id].note + '</div>';
+    if (id === 'homog') return h;
+    if (id === 'daf') {
+      h += '<div class="seg small" role="radiogroup" aria-label="Modo del DAF" style="margin-bottom:8px">' +
+        '<label><input type="radio" name="daf-mode" value="physical"' + (s.chem ? '' : ' checked') + '><span>Sin coagulante</span></label>' +
+        '<label><input type="radio" name="daf-mode" value="chem"' + (s.chem ? ' checked' : '') + '><span>Con coagulante</span></label></div>';
+    }
+    if (id === 'uasb') {
+      h += '<div class="mini-fields">' +
+        '<div class="field"><label for="u-olr">Carga orgánica <span class="unit">kg DQO/m³·d</span></label><input id="u-olr" type="number" inputmode="decimal" min="0.1" step="0.5" value="' + s.olr + '"></div>' +
+        '<div class="field"><label for="u-man">Eficiencia DQO manual <span class="unit">%</span></label><input id="u-man" type="number" inputmode="decimal" min="0" max="100" step="1" placeholder="usar curva" value="' + (s.manualEff === null ? '' : s.manualEff) + '"></div>' +
+        '<div class="field"><label for="u-ch4">CH₄ en el biogás <span class="unit">%</span></label><input id="u-ch4" type="number" inputmode="decimal" min="30" max="90" step="1" value="' + Math.round((s.ch4Fraction || P.CONST.ch4Fraction.v) * 100) + '"><span class="ref-line">' + badgeHtml('A') + ' ' + refsHtml([13, 15, 18]) + '</span></div></div>';
+      h += '<div class="prow"><label>DQO y DBO₅</label><span class="ro" id="u-effro">curva</span>' + badgeHtml('A') + refsHtml([4, 5, 7]) + '</div>';
+      ['tss', 'fog', 'ntk', 'tp'].forEach(function (k) { h += effRow(id, k, s.eff[k]); });
+      return h;
+    }
+    if (id === 'as') {
+      h += '<label class="chk"><input type="checkbox" id="as-bnr"' + (s.bnr ? ' checked' : '') + '> Eliminación de nutrientes (nitrificación y desnitrificación)</label>';
+    }
+    var keys = id === 'clar' ? ['tss'] : P.PARAMS;
+    keys.forEach(function (k) { h += effRow(id, k, s.eff[k]); });
+    return h;
+  }
+  function buildStages() {
+    var box = $('stages-box'); box.innerHTML = '';
+    ORDER.forEach(function (id) {
+      var s = cfg.stages[id];
+      var d = document.createElement('div'); d.className = 'stage' + (s.on ? '' : ' off'); d.id = 'st-' + id;
+      var hasBody = true;
+      d.innerHTML = '<div class="stage-head"><label class="sw"><input type="checkbox" data-on="' + id + '"' + (s.on ? ' checked' : '') + '><i></i><span>' + STAGE_META[id].name + '</span></label>' +
+        '<button type="button" class="more" data-more="' + id + '" aria-expanded="false" aria-controls="sb-' + id + '">Ajustar</button></div>' +
+        '<div class="stage-sum" id="sum-' + id + '"></div>' +
+        '<div class="stage-body" id="sb-' + id + '" hidden>' + stageBody(id) + '</div>';
+      box.appendChild(d);
+    });
+  }
+  function rebuildBody(id) {
+    var b = $('sb-' + id); b.innerHTML = stageBody(id);
+  }
+  var box = $('stages-box');
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-more]'); if (!b) return;
+    var id = b.dataset.more, body = $('sb-' + id), open = body.hidden;
+    body.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Cerrar' : 'Ajustar';
+  });
+  box.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset.on) { cfg.stages[t.dataset.on].on = t.checked; $('st-' + t.dataset.on).classList.toggle('off', !t.checked); update(); return; }
+    if (t.name === 'daf-mode') {
+      cfg.stages.daf.chem = t.value === 'chem';
+      cfg.stages.daf.eff = P.clone(cfg.stages.daf.chem ? P.PRESETS.dafChem : P.PRESETS.dafPhysical);
+      rebuildBody('daf'); update(); return;
+    }
+    if (t.id === 'as-bnr') {
+      cfg.stages.as.bnr = t.checked;
+      cfg.stages.as.eff.ntk = P.clone(t.checked ? P.PRESETS.asBnr.ntk : P.PRESETS.as.ntk);
+      rebuildBody('as'); update(); return;
+    }
+  });
+  box.addEventListener('input', function (e) {
+    var t = e.target, v = parseFloat(t.value);
+    if (t.id === 'u-olr') { if (isFinite(v) && v > 0) { cfg.stages.uasb.olr = v; update(); } return; }
+    if (t.id === 'u-man') { cfg.stages.uasb.manualEff = (t.value === '' || !isFinite(v)) ? null : Math.min(100, Math.max(0, v)); update(); return; }
+    if (t.id === 'u-ch4') { if (isFinite(v)) { cfg.stages.uasb.ch4Fraction = Math.min(90, Math.max(30, v)) / 100; update(); } return; }
+    if (t.dataset.stage && t.dataset.param) {
+      if (!isFinite(v)) return;
+      var x = cfg.stages[t.dataset.stage].eff[t.dataset.param];
+      x.v = Math.min(100, Math.max(0, v)); x.edited = true;
+      var bd = $('b-' + t.dataset.stage + '-' + t.dataset.param);
+      if (bd) { bd.className = 'badge U'; bd.textContent = 'Editado'; bd.title = 'Valor editado por ti'; }
+      update();
+    }
+  });
+
+  /* ---------- Cálculo y representación ---------- */
+  function update() {
+    result = P.simulate(cfg);
+    limits = P.resolveLimits(normKey, dest, custom);
+    evalRows = P.evaluate(result, limits);
+    render();
+  }
+
+  function render() {
+    var L = P.LABELS;
+    // Flujo
+    var flow = '<li><span>Agua cruda</span></li>';
+    ORDER.forEach(function (id) { flow += '<li class="' + (cfg.stages[id].on ? '' : 'off') + '"><span>' + STAGE_META[id].name + '</span></li>'; });
+    flow += '<li><span>Efluente</span></li>';
+    $('flow').innerHTML = flow;
+
+    // Veredicto
+    var fails = evalRows.filter(function (r) { return r.status === 'fail'; });
+    var tights = evalRows.filter(function (r) { return r.status === 'tight'; });
+    var withLimit = evalRows.filter(function (r) { return r.status !== 'report'; });
+    var v = $('verdict');
+    if (!withLimit.length) { v.className = 'verdict'; v.textContent = 'La norma elegida no fija límites numéricos para los parámetros calculados.'; }
+    else if (fails.length) {
+      v.className = 'verdict fail';
+      v.innerHTML = '<strong>No cumple:</strong> ' + fails.map(function (r) { return P.SHORT[r.key] + ' (' + fmt(r.value, 0) + ' frente a ' + fmt(r.limit, 0) + ' mg/L)'; }).join(', ') + '.';
+    } else if (tights.length) {
+      v.className = 'verdict tight';
+      v.innerHTML = '<strong>Cumple con poco margen</strong> en ' + tights.map(function (r) { return P.SHORT[r.key]; }).join(', ') + '. Queda menos del 20 % bajo el límite.';
+    } else {
+      v.className = 'verdict ok';
+      v.innerHTML = '<strong>Cumple</strong> todos los parámetros con límite en la norma elegida.';
+    }
+
+    // KPI
+    var u = result.info.uasb, a = result.info.as, S = result.sludge;
+    var kp = '';
+    kp += kpi('DQO final', fmt(result.final.cod, 0) + ' mg/L', fmt(result.overall.cod, 1) + ' % eliminada');
+    kp += kpi('Metano', u ? fmt(u.ch4Stp, 0) + ' m³N/d' : '—', u ? fmt(u.biogas, 0) + ' m³N/d de biogás' : 'UASB apagado');
+    kp += kpi('Volumen UASB', u ? fmt(u.volume, 0) + ' m³' : '—', u ? 'TRH ' + fmt(u.hrtH, 1) + ' h' : 'UASB apagado');
+    kp += kpi('Lodo biológico', fmt(S.uasb + S.as, 0) + ' kg/d', 'sólidos volátiles netos');
+    $('kpis').innerHTML = kp;
+
+    // Cumplimiento
+    var rowsH = '<thead><tr><th>Parámetro</th><th class="num">Efluente</th><th class="num">Límite</th><th>Estado</th></tr></thead><tbody>';
+    evalRows.forEach(function (r) {
+      var chip = r.status === 'ok' ? '<span class="chip ok">✓ Cumple</span>' : r.status === 'tight' ? '<span class="chip tight">! Margen escaso</span>' :
+        r.status === 'fail' ? '<span class="chip fail">✕ No cumple</span>' : '<span class="chip report">○ Solo reporte</span>';
+      rowsH += '<tr><th scope="row">' + L[r.key] + '</th><td class="num">' + fmt(r.value, r.value < 10 ? 1 : 0) + ' mg/L</td><td class="num">' + (r.limit == null ? '—' : fmt(r.limit, 0) + ' mg/L') + '</td><td>' + chip + '</td></tr>';
+    });
+    $('comp').innerHTML = rowsH + '</tbody>';
+    var note = esc(limits.name) + ' ' + refsHtml(limits.refs).replace(/&amp;/g, '&');
+    if (limits.factor !== 1) note += '. Vertido a alcantarillado: límites multiplicados por 1,5 (art. 16).';
+    else if (dest === 'sewer' && normKey.indexOf('co_') !== 0) note += '. Esta norma no define un factor para alcantarillado; se muestran los mismos valores.';
+    if (normKey.indexOf('co_') === 0) note += ' Nitrógeno y fósforo son de análisis y reporte en el artículo 9.';
+    $('limit-note').innerHTML = note;
+    $('norm-hint').innerHTML = normKey === 'eu_urbano' ? 'La Directiva 91/271 regula depuradoras urbanas. En España el límite de un vertido industrial lo fija la autorización de la Confederación Hidrográfica ' + refsHtml([3]) + '.' :
+      normKey === 'custom' ? 'Introduce los límites de tu autorización de vertido. Deja G&A vacío si no tiene límite.' :
+      'Valores máximos permisibles del artículo 9 de la Resolución 631/2015 ' + refsHtml([1]) + '.';
+
+    // Confianza
+    var tally = P.evidenceTally(cfg);
+    var sList = [];
+    function pushS(stage, eff, keys) { keys.forEach(function (k) { var x = eff[k]; if (x && !x.edited && x.ev === 'S' && x.v !== 0) sList.push(STAGE_META[stage].name + ': ' + L[k] + ' ' + fmt(x.v, 0) + ' %'); }); }
+    ['screen', 'daf', 'as'].forEach(function (id) { if (cfg.stages[id].on) pushS(id, cfg.stages[id].eff, P.PARAMS); });
+    if (cfg.stages.uasb.on) pushS('uasb', cfg.stages.uasb.eff, ['tss', 'fog', 'ntk', 'tp']);
+    if (cfg.stages.clar.on) pushS('clar', cfg.stages.clar.eff, ['tss']);
+    var total = tally.A + tally.S + tally.F + tally.user;
+    $('conf').innerHTML = '<strong>Respaldo de los números del tren.</strong> De ' + total + ' eficiencias con valor, <strong>' + tally.F + '</strong> tienen fuente directa, <strong>' + tally.A + '</strong> vienen de casos análogos, <strong>' + tally.S + '</strong> son supuestos y <strong>' + tally.user + '</strong> las editaste tú.' +
+      (tally.zero ? ' Otras ' + tally.zero + ' están en 0 % (sin eliminación en esa etapa).' : '') +
+      (sList.length ? '<details><summary>Ver los supuestos que conviene reemplazar por datos medidos</summary><ul>' + sList.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ul></details>' : '');
+
+    renderBars(); renderStageTable(); renderUasb(); renderSludge(); renderXcheck(); renderMemo();
+    // Resúmenes de etapa
+    ORDER.forEach(function (id) {
+      var s = cfg.stages[id], el = $('sum-' + id), t;
+      if (!s.on) { el.textContent = 'Desactivada'; return; }
+      if (id === 'homog') t = 'Sin cambio de concentración';
+      else if (id === 'uasb') t = 'DQO ' + fmt(u.effCod, 1) + ' % · V ' + fmt(u.volume, 0) + ' m³ · TRH ' + fmt(u.hrtH, 1) + ' h';
+      else if (id === 'clar') t = 'SST ' + fmt(s.eff.tss.v, 0) + ' %';
+      else t = ['cod', 'bod', 'tss', 'fog'].map(function (k) { return P.SHORT[k] + ' ' + fmt(s.eff[k].v, 0) + ' %'; }).join(' · ');
+      el.textContent = t;
+    });
+    var ro = $('u-effro'); if (ro && u) ro.textContent = fmt(u.effCod, 1) + ' %' + (u.manual ? ' (manual)' : '');
+  }
+  function kpi(l, v, s) { return '<div class="kpi"><small>' + l + '</small><strong>' + v + '</strong><span>' + s + '</span></div>'; }
+
+  // Barras del perfil
+  function renderBars() {
+    var seg = $('param-seg');
+    if (!seg.dataset.built) {
+      seg.innerHTML = P.PARAMS.map(function (k) { return '<label><input type="radio" name="cp" value="' + k + '"' + (k === chartParam ? ' checked' : '') + '><span>' + P.SHORT[k] + '</span></label>'; }).join('');
+      seg.addEventListener('change', function (e) { chartParam = e.target.value; renderBars(); });
+      seg.dataset.built = '1';
+    }
+    var k = chartParam;
+    var rows = result.steps.filter(function (s) { return s.id !== 'homog' && (s.id === 'in' || s.on); });
+    var lim = limits.values[k];
+    var max = Math.max.apply(null, rows.map(function (r) { return r.conc[k]; }).concat([lim || 0])) * 1.04 || 1;
+    var h = '';
+    rows.forEach(function (r, i) {
+      var last = i === rows.length - 1 && r.id !== 'in';
+      h += '<div class="bar-row' + (last ? ' final' : '') + '"><span>' + (last ? 'Efluente final' : r.name) + '</span><div class="track"><i style="width:' + (r.conc[k] / max * 100).toFixed(2) + '%"></i>' +
+        (lim ? '<b style="left:' + (lim / max * 100).toFixed(2) + '%"></b>' : '') + '</div><span class="bv">' + fmt(r.conc[k], r.conc[k] < 10 ? 1 : 0) + '</span></div>';
+    });
+    $('bars').innerHTML = h;
+    $('bars-legend').innerHTML = '<span>' + P.LABELS[k] + ' en mg/L tras cada etapa activa</span>' + (lim ? '<span><i class="sw-l"></i>Límite: ' + fmt(lim, 0) + ' mg/L</span>' : '<span>Sin límite numérico en la norma elegida</span>');
+  }
+
+  function renderStageTable() {
+    var h = '<thead><tr><th>Etapa</th>' + P.PARAMS.map(function (k) { return '<th class="num">' + P.SHORT[k] + '</th>'; }).join('') + '</tr></thead><tbody>';
+    result.steps.forEach(function (s) {
+      if (s.id !== 'in' && !s.on) return;
+      h += '<tr><th scope="row">' + s.name + '</th>' + P.PARAMS.map(function (k) { return '<td class="num">' + fmt(s.conc[k], s.conc[k] < 10 ? 1 : 0) + '</td>'; }).join('') + '</tr>';
+    });
+    $('stages').innerHTML = h + '</tbody>';
+  }
+
+  function kvRow(label, sub, val, refs) {
+    return '<div>' + label + (sub ? '<small>' + sub + ' ' + refsHtml(refs) + '</small>' : '') + '</div><div class="v">' + val + '</div>';
+  }
+
+  function renderUasb() {
+    var u = result.info.uasb, box = $('uasb-box');
+    if (!u) { box.innerHTML = '<p class="hint">El reactor UASB está desactivado.</p>'; $('curve').innerHTML = ''; $('curve-note').textContent = ''; return; }
+    var C = P.CONST;
+    var h = '<div class="kv">';
+    h += kvRow('Eliminación de DQO', u.manual ? 'Valor manual. La curva daría ' + fmt(u.effCurve, 1) + ' %.' : 'Por la curva empírica de abajo', fmt(u.effCod, 1) + ' %', u.manual ? [] : [4, 5, 7]);
+    h += kvRow('Volumen del reactor', 'Carga de DQO ÷ carga orgánica volumétrica', fmt(u.volume, 0) + ' m³', []);
+    h += kvRow('Tiempo de retención', 'Los ensayos de referencia usaron 12 h', fmt(u.hrtH, 1) + ' h', [4, 5]);
+    h += kvRow('Metano producido', '0,35 m³ CH₄/kg DQO a 0 °C y 1 atm, menos la DQO que pasa a biomasa', fmt(u.ch4Stp, 0) + ' m³N/d', [13, 14, 15]);
+    h += kvRow('Metano a la temperatura del reactor', 'Corrección por gas ideal a ' + fmt(cfg.influent.T, 0) + ' °C', fmt(u.ch4T, 0) + ' m³/d', [16]);
+    h += kvRow('Biogás', 'Con ' + fmt(u.ch4Fraction * 100, 0) + ' % de metano', fmt(u.biogas, 0) + ' m³N/d', [13, 15, 18]);
+    h += kvRow('Energía bruta del biogás', 'Poder calorífico inferior de 16 a 28 MJ/m³ (rango, no valor único)', fmt(u.energyKWhMin, 0) + ' a ' + fmt(u.energyKWhMax, 0) + ' kWh/d', [18]);
+    h += '</div>';
+    var warn = '';
+    if (u.olr > 15) warn += '<p class="hint" style="margin:8px 0 0;color:var(--bad)">La carga orgánica supera el rango de los estudios usados (hasta 15 kg DQO/m³·d). La eficiencia es una extrapolación.</p>';
+    if (u.hrtH < 6) warn += '<p class="hint" style="margin:8px 0 0;color:var(--bad)">El TRH queda por debajo del ensayado en los estudios de referencia (12 h). Verifica la velocidad ascensional antes de fiarte del resultado.</p>';
+    box.innerHTML = h + warn;
+    drawCurve(u);
+  }
+
+  function drawCurve(u) {
+    var W = 400, H = 230, ml = 40, mr = 14, mt = 14, mb = 34, xmax = 16, ymin = 40, ymax = 100;
+    function X(x) { return ml + x / xmax * (W - ml - mr); }
+    function Y(y) { return mt + (ymax - y) / (ymax - ymin) * (H - mt - mb); }
+    var s = '';
+    [40, 60, 80, 100].forEach(function (y) { s += '<line class="gridl" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(y) + '" y2="' + Y(y) + '"/><text x="' + (ml - 6) + '" y="' + (Y(y) + 3.5) + '" text-anchor="end">' + y + '</text>'; });
+    [0, 4, 8, 12, 16].forEach(function (x) { s += '<text x="' + X(x) + '" y="' + (H - mb + 15) + '" text-anchor="middle">' + x + '</text>'; });
+    s += '<path class="axis" d="M' + ml + ' ' + mt + 'V' + (H - mb) + 'H' + (W - mr) + '"/>';
+    s += '<text x="' + (ml + (W - ml - mr) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Carga orgánica, kg DQO/m³·d</text>';
+    s += '<text transform="translate(11 ' + (mt + (H - mt - mb) / 2) + ') rotate(-90)" text-anchor="middle">DQO eliminada, %</text>';
+    var pts = P.UASB_POINTS;
+    var path = 'M' + X(0) + ' ' + Y(pts[0].eff) + ' L' + pts.map(function (p) { return X(p.olr) + ' ' + Y(p.eff); }).join(' L') + ' L' + X(xmax) + ' ' + Y(pts[pts.length - 1].eff);
+    s += '<path class="ln" d="' + path + '"/>';
+    var labelPos = [[6, -9], [8, -9], [4, -9], [-6, -9]];
+    pts.forEach(function (p, i) {
+      s += '<circle class="pt" cx="' + X(p.olr) + '" cy="' + Y(p.eff) + '" r="4"/>';
+      s += '<text x="' + (X(p.olr) + (i === 3 ? -8 : 8)) + '" y="' + (Y(p.eff) - 8) + '" text-anchor="' + (i === 3 ? 'end' : 'start') + '">[' + p.refs.join(',') + '] ' + p.eff + '</text>';
+    });
+    var cx = Math.min(u.olr, xmax);
+    s += '<line class="curl" x1="' + X(cx) + '" x2="' + X(cx) + '" y1="' + mt + '" y2="' + (H - mb) + '"/>';
+    s += '<circle class="cur" cx="' + X(cx) + '" cy="' + Y(Math.max(ymin, Math.min(ymax, u.effCod))) + '" r="5"/>';
+    s += '<text class="strong" x="' + (X(cx) + (cx > 11 ? -8 : 8)) + '" y="' + (Y(Math.max(ymin, Math.min(ymax, u.effCod))) + 18) + '" text-anchor="' + (cx > 11 ? 'end' : 'start') + '">tu diseño: ' + fmt(u.effCod, 0) + ' %</text>';
+    $('curve').innerHTML = s;
+    $('curve-note').innerHTML = 'Puntos publicados ' + refsHtml([4, 5, 7]) + '. Estudios distintos, agua y escala distintas. En [6] la misma operación dio entre 40,5 % y 94,6 %, así que la incertidumbre real es mayor que la línea.';
+  }
+
+  function renderSludge() {
+    var S = result.sludge, a = result.info.as, u = result.info.uasb, h = '<div class="kv">';
+    h += kvRow('Sólidos retirados en cribado y DAF', 'Masa seca aproximada (SST más grasas retiradas)', fmt(S.pretreat, 0) + ' kg/d', []);
+    h += kvRow('Biomasa neta del UASB', 'Rendimiento 0,04 kg SSV/kg DQO eliminada', u ? fmt(S.uasb, 0) + ' kg SSV/d' : '—', [13]);
+    h += kvRow('Biomasa neta de lodos activados', 'Rendimiento 0,5 kg/kg DBO₅ eliminada', a ? fmt(S.as, 0) + ' kg/d' : '—', [16]);
+    h += kvRow('Demanda de oxígeno del reactor aerobio', 'DQO eliminada menos 1,42 por la biomasa producida; sin nitrificación', a ? fmt(a.o2, 0) + ' kg O₂/d' : '—', [13]);
+    h += '</div>';
+    $('sludge-box').innerHTML = h;
+  }
+
+  function renderXcheck() {
+    var o = result.overall.cod, lo = 74.7, hi = 97;
+    var txt = 'Eliminación global de DQO de este tren: <strong class="mono">' + fmt(o, 1) + ' %</strong>. Plantas de matadero a escala real publicadas: <span class="mono">' + fmt(lo, 1) + ' %</span> ' + refsHtml([11]) + ' a <span class="mono">' + fmt(hi, 0) + ' %</span> ' + refsHtml([12]) + '. ';
+    if (cfg.stages.screen.on && cfg.stages.daf.on && cfg.stages.uasb.on && cfg.stages.as.on) {
+      txt += o > hi + 0.5 ? 'Este resultado queda por encima del rango publicado. Revisa si las eficiencias son demasiado optimistas.' : o < lo - 0.5 ? 'Este resultado queda por debajo del rango publicado.' : 'El resultado queda dentro de ese rango.';
+    } else txt += 'Con etapas desactivadas la comparación no aplica.';
+    $('xcheck').innerHTML = txt;
+  }
+
+  function renderMemo() {
+    var L = P.LABELS, I = cfg.influent, u = result.info.uasb, a = result.info.as, lines = [];
+    lines.push('MEMORIA DE CÁLCULO · Simulador PTAR Matadero v0.1 (estado estacionario)');
+    lines.push('');
+    lines.push('1. AGUA CRUDA');
+    lines.push('Q = ' + I.Q + ' m3/d; T = ' + I.T + ' °C; DQO ' + I.cod + '; DBO5 ' + I.bod + '; SST ' + I.tss + '; G&A ' + I.fog + '; NTK ' + I.ntk + '; P total ' + I.tp + ' mg/L');
+    lines.push('');
+    lines.push('2. TREN Y EFICIENCIAS (evidencia: Fuente / Analogía / Supuesto / Editado; refs entre corchetes)');
+    ORDER.forEach(function (id) {
+      var s = cfg.stages[id];
+      if (!s.on) { lines.push('- ' + STAGE_META[id].name + ': desactivada'); return; }
+      if (id === 'homog') { lines.push('- Homogeneización: sin cambio de concentración'); return; }
+      if (id === 'uasb') {
+        lines.push('- Reactor UASB: OLR ' + u.olr + ' kg DQO/m3·d; eficiencia DQO y DBO5 ' + fmt(u.effCod, 1) + ' % (' + (u.manual ? 'manual' : 'curva [4][5][7]') + '); V = ' + fmt(u.volume, 1) + ' m3; TRH = ' + fmt(u.hrtH, 1) + ' h');
+        ['tss', 'fog', 'ntk', 'tp'].forEach(function (k) { lines.push('    ' + L[k] + ': ' + s.eff[k].v + ' % (' + EV_TXT[s.eff[k].edited ? 'U' : s.eff[k].ev] + ' ' + s.eff[k].refs.map(function (n) { return '[' + n + ']'; }).join('') + ')'); });
+        return;
+      }
+      lines.push('- ' + STAGE_META[id].name + (id === 'daf' ? (s.chem ? ' (con coagulante)' : ' (sin coagulante)') : '') + (id === 'as' && s.bnr ? ' (con eliminación de nutrientes)' : '') + ':');
+      (id === 'clar' ? ['tss'] : P.PARAMS).forEach(function (k) { lines.push('    ' + L[k] + ': ' + s.eff[k].v + ' % (' + EV_TXT[s.eff[k].edited ? 'U' : s.eff[k].ev] + ' ' + s.eff[k].refs.map(function (n) { return '[' + n + ']'; }).join('') + ')'); });
+    });
+    lines.push('');
+    lines.push('3. EFLUENTE FINAL Y CUMPLIMIENTO (' + limits.name + (dest === 'sewer' ? ', alcantarillado' : '') + ')');
+    evalRows.forEach(function (r) { lines.push('- ' + L[r.key] + ': ' + fmt(r.value, 1) + ' mg/L; límite ' + (r.limit == null ? 'solo reporte' : fmt(r.limit, 0) + ' mg/L') + '; ' + ({ ok: 'cumple', tight: 'cumple con margen escaso', fail: 'NO cumple', report: 'reporte' })[r.status]); });
+    lines.push('Eliminación global de DQO: ' + fmt(result.overall.cod, 1) + ' %');
+    lines.push('');
+    lines.push('4. BIOGÁS, LODOS Y OXÍGENO');
+    if (u) {
+      lines.push('CH4 = 0,35 × (DQO eliminada − 1,42 × Px) = ' + fmt(u.ch4Stp, 1) + ' m3N/d [13][14][15]; Px UASB = 0,04 × DQO eliminada = ' + fmt(u.px, 1) + ' kg SSV/d [13]');
+      lines.push('Biogás con ' + fmt(u.ch4Fraction * 100, 0) + ' % de CH4 = ' + fmt(u.biogas, 0) + ' m3N/d; energía bruta ' + fmt(u.energyKWhMin, 0) + ' a ' + fmt(u.energyKWhMax, 0) + ' kWh/d (PCI 16–28 MJ/m3) [18]');
+    }
+    if (a) lines.push('Lodos activados: Px = 0,5 × DBO5 eliminada = ' + fmt(a.px, 1) + ' kg/d [16]; O2 = DQO eliminada − 1,42 × Px = ' + fmt(a.o2, 1) + ' kg O2/d [13]');
+    lines.push('Sólidos de cribado y DAF: ' + fmt(result.sludge.pretreat, 0) + ' kg/d');
+    lines.push('');
+    lines.push('5. REFERENCIAS');
+    REFS.forEach(function (r, i) { if (r && r.use) lines.push('[' + i + '] ' + r.t + ' ' + r.u); });
+    lines.push('');
+    lines.push('Resultados orientativos. No sustituyen la caracterización del agua real ni los ensayos de tratabilidad.');
+    $('memo').textContent = lines.join('\n');
+  }
+
+  $('copy-memo').addEventListener('click', function () {
+    var btn = $('copy-memo'), txt = $('memo').textContent;
+    function ok() { btn.textContent = 'Copiado'; setTimeout(function () { btn.textContent = 'Copiar memoria de cálculo'; }, 1800); }
+    function fallback() {
+      document.querySelector('details.memo-d').open = true;
+      var r = document.createRange(); r.selectNodeContents($('memo'));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = 'Texto seleccionado: cópialo';
+    }
+    try { navigator.clipboard.writeText(txt).then(ok, fallback); } catch (e) { fallback(); }
+  });
+
+  /* ---------- Bibliografía ---------- */
+  (function () {
+    var h = '';
+    REFS.forEach(function (r, i) {
+      if (!r) return;
+      var link = r.u ? '<a href="' + r.u + '" target="_blank" rel="noopener">' + r.u.replace(/^https?:\/\//, '') + '</a>' : '<span class="hint">Sin enlace verificado</span>';
+      if (r.u2) link += '<br><a href="' + r.u2 + '" target="_blank" rel="noopener">' + r.u2.replace(/^https?:\/\//, '') + '</a>';
+      h += '<li id="ref-' + i + '"><span class="n">[' + i + ']</span><div>' + esc(r.t) + '<br>' + link +
+        '<div class="role"><span class="badge ' + (r.use ? 'A' : 'C') + '">' + (r.use ? 'Usada en el cálculo' : 'Contexto') + '</span> ' + esc(r.role) + (r.unverifiedUrl ? ' El enlace es la ficha editorial de la revista y no se abrió en esta sesión.' : '') + '</div></div></li>';
+    });
+    $('biblio').innerHTML = h;
+  })();
+
+  /* ---------- Arranque ---------- */
+  syncInputs(); buildStages(); update();
+})();
+</script>
+
+</body></html>

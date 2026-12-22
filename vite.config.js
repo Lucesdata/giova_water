@@ -6,6 +6,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    // Two pages: the home (index.html) and the detailed record in ES/EN/FR
+    // (trayectoria/index.html, the React app with the project files).
+    rollupOptions: { input: { inicio: 'index.html', trayectoria: 'trayectoria/index.html' } },
   },
   test: {
     environment: 'jsdom',

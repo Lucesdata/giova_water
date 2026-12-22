@@ -4,6 +4,8 @@ Portafolio personal de **Giovanni X. Guevara Duque** — Ingeniero de Procesos e
 
 Sitio desplegado en Vercel (https://giovawater.vercel.app). Esta rama es una versión para revisar en local; no está desplegada.
 
+**Dos páginas.** La portada (`index.html` + `src/inicio/`) presenta los agentes de IA, las plataformas y los simuladores. El sitio en React que se describe abajo, con las fichas de proyecto y los tres idiomas, vive en `/trayectoria/`. Los simuladores son páginas sueltas en `public/` (`ptl-buenaventura`, `simulador-matadero`, `configurador-ptar`, `leachate-jelly`, `engineering-objects`).
+
 ---
 
 ## 1. Resumen

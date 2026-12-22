@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Configurador de PTAR — HydroLib</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14212b; --ink-2:#4a5a66; --ink-3:#8496a3; --line:#dfe5ea;
+    --paper:#ffffff; --paper-2:#f4f7f9; --accent:#1f6f9f; --accent-2:#e7f1f7;
+    --ok:#2e8b57; --ok-2:#e6f4ec; --warn:#b7791f; --warn-2:#fdf3e1; --bad:#c0392b; --bad-2:#fbeae8;
+    --radius:14px; --shadow:0 8px 30px rgba(20,33,43,.12);
+    --sat: env(safe-area-inset-top,0px); --sab: env(safe-area-inset-bottom,0px);
+    --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:var(--sans);color:var(--ink);background:#dfe9ef}
+  #stage{position:fixed;inset:0}
+  #stage canvas{display:block}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  button,input,select{font-family:var(--sans)}
+
+  header{position:fixed;top:calc(12px + var(--sat));left:12px;right:12px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5}
+  .brand{pointer-events:auto;background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow);padding:10px 14px;max-width:min(460px,calc(100% - 190px))}
+  .brand small{display:block;color:var(--ink-3);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  .brand h1{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.25}
+  .tools{margin-left:auto;display:flex;gap:6px;pointer-events:auto}
+  .btn{border:0;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);border-radius:12px;height:40px;min-width:40px;padding:0 12px;font:500 13px var(--sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn:hover{background:var(--paper-2)}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{background:#185d86}
+  .btn svg{width:18px;height:18px}
+
+  #panel{position:fixed;z-index:6;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+  @media (min-width:860px){
+    #panel{top:calc(76px + var(--sat));right:12px;bottom:12px;width:390px;border-radius:var(--radius)}
+    #grab{display:none}
+  }
+  @media (max-width:859px){
+    .tools .lbl{display:none}
+    .brand small{display:none}
+    .brand h1{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #panel{left:0;right:0;bottom:0;height:52vh;border-radius:18px 18px 0 0;transition:height .25s ease;padding-bottom:var(--sab)}
+    #panel.min{height:112px}
+  }
+  #grab{height:22px;display:flex;justify-content:center;align-items:center;cursor:pointer;flex:none}
+  #grab i{width:40px;height:4px;border-radius:4px;background:var(--line)}
+  .tabs{display:flex;gap:2px;padding:10px 10px 0;flex:none}
+  .tab{flex:1;border:0;background:transparent;padding:9px 4px;border-radius:10px;font:500 13px var(--sans);color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  .tab .k{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--paper-2);font:600 11px var(--mono);margin-right:4px;color:var(--ink-3)}
+  .tab.on{background:var(--accent-2);color:var(--accent)}
+  .tab.on .k{background:var(--accent);color:#fff}
+  .body{overflow:auto;padding:10px 16px 20px;flex:1}
+  .sect{margin:16px 0 8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .sect:first-child{margin-top:6px}
+
+  .field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .field label{font-size:14px}
+  .field .hint{grid-column:1/-1;font-size:12px;color:var(--ink-3);margin-top:-2px}
+  .field input[type=number]{width:104px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font:500 14px var(--mono);text-align:right;color:var(--ink);background:var(--paper)}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent-2);border-color:var(--accent)}
+  .field select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:var(--paper);color:var(--ink);max-width:200px}
+  .unitin{display:flex;align-items:center;gap:6px}
+  .unitin span{font-size:12px;color:var(--ink-3);min-width:34px}
+  .seg{display:flex;background:var(--paper-2);border-radius:11px;padding:3px;margin:4px 0}
+  .seg button{flex:1;border:0;background:transparent;padding:8px 6px;border-radius:9px;font:500 13px var(--sans);color:var(--ink-2);cursor:pointer}
+  .seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .switch{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;user-select:none}
+  .switch input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+  .switch small{display:block;color:var(--ink-3);font-size:12px}
+  .switch.disabled{opacity:.45;pointer-events:none}
+
+  .card{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:border-color .15s, box-shadow .15s}
+  .card:hover{border-color:#b8c7d2}
+  .card.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-2)}
+  .card h3{margin:0;font-size:15px;line-height:1.25;flex:1}
+  .card .top{display:flex;gap:8px;align-items:flex-start}
+  .card p{margin:4px 0 8px;font-size:12.5px;color:var(--ink-2);line-height:1.4}
+  .badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap}
+  .b-rec{background:var(--ok-2);color:var(--ok)}
+  .b-via{background:var(--accent-2);color:var(--accent)}
+  .b-no{background:var(--bad-2);color:var(--bad)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .metric{background:var(--paper-2);border-radius:9px;padding:7px 9px}
+  .metric small{display:block;font-size:11px;color:var(--ink-3)}
+  .metric b{font:500 14px var(--mono)}
+  .metric b.ok{color:var(--ok)} .metric b.bad{color:var(--bad)}
+  .warns{margin:8px 0 0;padding:0;list-style:none}
+  .warns li{font-size:12px;color:var(--warn);background:var(--warn-2);border-radius:8px;padding:6px 9px;margin-top:4px;line-height:1.35}
+  .warns li.bad{color:var(--bad);background:var(--bad-2)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+  td .u{color:var(--ink-3);font-size:11px;margin-left:3px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:99px;background:var(--paper-2);color:var(--ink-2)}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+  h2{font-size:19px;margin:6px 0 8px;line-height:1.2}
+  .notes{font-size:13px;color:var(--ink-2);line-height:1.5;background:var(--paper-2);border-radius:10px;padding:10px 12px;margin-top:12px}
+  .hs{display:flex;gap:10px;padding:10px;border-radius:10px;cursor:pointer;margin:0 -10px}
+  .hs:hover,.hs.on{background:var(--accent-2)}
+  .hs b{font-weight:600;font-size:14px}
+  .hs p{margin:3px 0 0;font-size:13px;color:var(--ink-2);line-height:1.45}
+  .hs .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font:600 12px var(--mono);display:grid;place-items:center}
+  .ulist{display:flex;flex-wrap:wrap;gap:6px}
+  .ulist button{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:6px 11px;font:13px var(--sans);cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+  .empty{color:var(--ink-3);font-size:14px;line-height:1.5;padding:12px 0}
+  .disclaimer{font-size:11px;color:var(--ink-3);margin-top:18px;line-height:1.45}
+  .next{margin-top:16px;width:100%}
+  .fit{font-size:13px;border-radius:10px;padding:9px 11px;margin-top:8px;line-height:1.4}
+  .fit.ok{background:var(--ok-2);color:var(--ok)} .fit.bad{background:var(--bad-2);color:var(--bad)}
+
+  .hsm{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font:600 12px var(--mono);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;pointer-events:auto;transition:transform .15s}
+  .hsm:hover,.hsm.on{transform:scale(1.18);background:var(--ink)}
+  .ulabel{font:600 11px var(--sans);background:rgba(255,255,255,.92);color:var(--ink);padding:4px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.12);white-space:nowrap;cursor:pointer;pointer-events:auto;display:flex;gap:6px;align-items:center}
+  .ulabel.compact{font-size:0;padding:5px;gap:0}
+  .ulabel.compact .dot{width:10px;height:10px}
+  .lotlabel{font:500 11px var(--mono);color:var(--ink-2);background:rgba(255,255,255,.75);padding:2px 6px;border-radius:6px}
+
+  #modal{position:fixed;inset:0;z-index:20;background:rgba(20,33,43,.45);display:none;place-items:center;padding:16px}
+  #modal .box{background:var(--paper);border-radius:18px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px;box-shadow:var(--shadow)}
+  #modal h2{margin-top:0}
+  #modal textarea{width:100%;height:220px;border:1px solid var(--line);border-radius:10px;padding:10px;font:12.5px/1.45 var(--mono);color:var(--ink);resize:vertical}
+  #modal .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  #modal .row .btn{box-shadow:none;border:1px solid var(--line)}
+  #modal .row .btn.primary{border-color:var(--accent)}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + var(--sat));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <div class="brand"><small>Configurador de plantas · predimensionamiento</small><h1 id="titulo">PTAR</h1></div>
+  <div class="tools">
+    <button class="btn" id="bHome" title="Vista general"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg></button>
+    <button class="btn primary" id="bLead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg><span class="lbl">Solicitar estudio</span></button>
+  </div>
+</header>
+
+<aside id="panel">
+  <div id="grab"><i></i></div>
+  <div class="tabs">
+    <button class="tab on" data-tab="datos"><span class="k">1</span>Datos</button>
+    <button class="tab" data-tab="opciones"><span class="k">2</span>Opciones</button>
+    <button class="tab" data-tab="ajustes"><span class="k">3</span>Ajustes</button>
+    <button class="tab" data-tab="unidad">Unidad</button>
+  </div>
+  <div class="body" id="body"></div>
+</aside>
+
+<div id="modal"><div class="box" id="modalbox"></div></div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =========================================================================
+   CONFIGURACIÓN DEL NEGOCIO
+   ========================================================================= */
+const CONFIG = {
+  marca: 'HydroLib',
+  contacto: 'lucesproject@gmail.com',       // aparece en la solicitud
+  leadEndpoint: null,                       // p. ej. URL de una Edge Function de Supabase: recibe el JSON del lead (POST)
+  aviso: 'Predimensionamiento automático con criterios típicos. No es un diseño: requiere validación de un ingeniero y ajuste a la norma aplicable.'
+};
+
+/* =========================================================================
+   1. DIMENSIONAMIENTO (puerto de hydro_sizing.py)
+   ========================================================================= */
+const G = 9.81;
+const r2 = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+
+const TIPOS = {
+  domestica: { label: 'Doméstica / municipal', dbo: 250, sst: 220, modo: 'pob' },
+  matadero:  { label: 'Industrial: matadero', dbo: 2200, sst: 1200, modo: 'q' },
+  lacteos:   { label: 'Industrial: lácteos', dbo: 1500, sst: 600, modo: 'q' },
+  otro:      { label: 'Otro (introducir carga)', dbo: 400, sst: 300, modo: 'q' },
+};
+
+function basis(I) {
+  const q_lps = I.modo === 'pob' ? I.poblacion * I.dotacion * 0.85 / 86400 : I.q_lps;
+  const q_m3d = q_lps * 86.4;
+  const kp = I.modo === 'pob' ? (I.poblacion < 10000 ? 2.4 : 2.0) : 1.5;
+  return {
+    poblacion: I.modo === 'pob' ? I.poblacion : null,
+    q_lps, q_m3d, q_m3h: q_m3d / 24, qmax_m3s: q_lps * kp / 1000, qmax_m3h: q_lps * kp * 3.6, kp,
+    dbo: I.dbo, dqo: I.dbo * 2, sst: I.sst, temp: I.temp,
+    carga_dbo: q_m3d * I.dbo / 1000,                                   // kg/d
+    pob_eq: I.modo === 'pob' ? I.poblacion : q_m3d * I.dbo / 1000 / 0.05,   // hab-eq (50 g DBO/hab·d)
+  };
+}
+
+const S = {
+  rejillas(B, v = 0.6, s = 0.025, e = 0.010, tir = 0.30, ang = 60) {
+    const q = B.qmax_m3s;
+    let b = Math.max(0.40, (q / v / tir) * (s + e) / s); b = Math.ceil(b * 20) / 20;
+    const nb = Math.floor(b / (s + e));
+    tir = Math.max(0.10, Math.min(tir, q / (v * b * s / (s + e))));
+    const vr = q / (tir * b * s / (s + e));
+    const hf = 2.42 * (e / s) ** (4 / 3) * vr ** 2 / (2 * G) * Math.sin(ang * Math.PI / 180);
+    return { dims: { b, L: 3, H: Math.max(0.8, tir + 0.5), nc: 2, s, e, ang, tir, nb },
+      data: [['Caudal máximo', r2(q * 1000, 1), 'L/s'], ['Ancho de canal', r2(b), 'm'], ['Separación entre barras', s * 1000, 'mm'],
+             ['Número de barras', nb, 'u'], ['Velocidad entre barras', r2(vr), 'm/s'], ['Pérdida de carga', r2(hf * 1000, 1), 'mm']],
+      notes: `Velocidad de paso ${v} m/s, inclinación ${ang}°. Canal de operación y canal de bypass.`, out: { dbo: B.dbo, sst: B.sst } };
+  },
+  desarenador(B, vh = 0.3, cs = 1000) {
+    const q = B.qmax_m3s, As = q * 86400 / cs;
+    let b = Math.max(0.3, q / (vh * 0.4)); b = Math.ceil(b * 20) / 20;
+    const h = q / (vh * b); let L = Math.max(As / b, 25 * h); L = Math.ceil(L * 2) / 2;
+    return { dims: { b, L, H: h + 0.7, h, nc: 2 },
+      data: [['Velocidad horizontal', vh, 'm/s'], ['Carga superficial', cs, 'm³/m²·d'], ['Ancho por canal', r2(b), 'm'], ['Longitud', r2(L, 1), 'm'], ['Tirante', r2(h), 'm']],
+      notes: 'Remueve arenas de 0,2 mm o más. Dos canales alternados.', out: { dbo: B.dbo, sst: B.sst * 0.95 } };
+  },
+  uasb(B, A) {
+    const T = B.temp;
+    const trh = A.trh_uasb || (T >= 22 ? 6 : T >= 18 ? 8 : T >= 15 ? 10 : 12);
+    const H = 5, V = B.q_m3h * trh, Ar = V / H;
+    const n = Math.max(1, Math.ceil(Ar / (Math.PI * 36)));
+    const D = Math.sqrt(4 * Ar / (Math.PI * n)), vup = B.q_m3h / Ar;
+    const ef = Math.max(0.45, Math.min(0.75, 0.70 - Math.max(0, 20 - T) * 0.015 + (B.dbo > 800 ? 0.08 : 0)));
+    const dqoRem = B.q_m3d * B.dqo / 1000 * (ef - 0.03);
+    const ch4 = dqoRem * 0.35 * 0.7, lodo = 0.15 * B.q_m3d * B.dqo / 1000;
+    return { dims: { D, H, n },
+      data: [['Volumen total', r2(V, 0), 'm³'], ['Módulos', n, 'u'], ['Diámetro', r2(D, 1), 'm'], ['TRH', trh, 'h'],
+             ['Vel. ascensional (Qmed / Qmax)', `${vup.toFixed(2)} / ${(vup * B.kp).toFixed(2)}`, 'm/h'], ['Remoción DBO', Math.round(ef * 100), '%'],
+             ['Metano estimado', r2(ch4, 0), 'Nm³/d'], ['Lodo producido', r2(lodo, 0), 'kg SST/d']],
+      notes: `TRH ajustado a ${T} °C. Vel. ascensional ≤ 0,7 m/h (Qmed). Separador trifásico gas–líquido–sólido.`,
+      out: { dbo: B.dbo * (1 - ef), sst: B.sst * 0.3 }, lodo, ch4, ef };
+  },
+  fp(B, dboIn, A) {
+    const cv = A.cv_fp || 0.4, H = 2.5, carga = B.q_m3d * dboIn / 1000, V = carga / cv, Ar = V / H;
+    const D = Math.sqrt(4 * Ar / Math.PI), ef = 0.65;
+    return { dims: { D, H },
+      data: [['Carga aplicada', r2(carga, 1), 'kg DBO/d'], ['Carga volumétrica', cv, 'kg DBO/m³·d'], ['Volumen de lecho', r2(V, 0), 'm³'],
+             ['Diámetro', r2(D, 1), 'm'], ['Altura de medio', H, 'm'], ['Carga hidráulica', r2(B.q_m3d / Ar, 1), 'm³/m²·d'], ['Remoción DBO', 65, '%']],
+      notes: 'Lecho de piedra con distribuidor rotatorio. Ventilación natural.', out: { dbo: dboIn * (1 - ef), sst: 60 } };
+  },
+  sed(B, dboIn, cs = 24) {
+    const H = 3.5, Ar = B.q_m3d / cs, D = Math.sqrt(4 * Ar / Math.PI);
+    return { dims: { D, H },
+      data: [['Carga superficial', cs, 'm³/m²·d'], ['Área', r2(Ar, 1), 'm²'], ['Diámetro', r2(D, 1), 'm'], ['Profundidad lateral', H, 'm'], ['TRH', r2(Ar * H / B.q_m3h, 1), 'h']],
+      notes: 'Sedimentador secundario circular con rasqueta y vertedero perimetral.', out: { dbo: dboIn * 0.85, sst: 30 } };
+  },
+  cloro(B, dboIn) {
+    const trh = 30, H = 1.5, V = B.qmax_m3s * trh * 60, Ar = V / H, W = Math.max(1.2, Math.sqrt(Ar / 4)), L = Ar / W;
+    const np = Math.max(3, Math.floor(L / 1.2));
+    return { dims: { L, W, H, np },
+      data: [['Volumen', r2(V, 1), 'm³'], ['TRH a caudal pico', trh, 'min'], ['Largo × ancho', `${L.toFixed(1)} × ${W.toFixed(1)}`, 'm'], ['Pantallas', np, 'u']],
+      notes: 'Flujo pistón en serpentín para asegurar el tiempo de contacto.', out: { dbo: dboIn, sst: 10 } };
+  },
+  humedal(B, dboIn, dboOut) {
+    const kt = 1.104 * 1.06 ** (B.temp - 20), prof = 0.6, n = 0.38;
+    dboOut = Math.min(dboOut, dboIn * 0.9);
+    const Ar = B.q_m3d * Math.log(dboIn / dboOut) / (kt * prof * n);
+    const nc = Math.max(2, Math.ceil(Ar / 700)), Ac = Ar / nc, W = Math.sqrt(Ac / 3), L = 3 * W;
+    return { dims: { n: nc, L, W, prof },
+      data: [['Área superficial', r2(Ar, 0), 'm²'], ['Celdas', nc, 'u'], ['Celda (largo × ancho)', `${L.toFixed(1)} × ${W.toFixed(1)}`, 'm'],
+             ['Profundidad del lecho', prof, 'm'], [`KT a ${B.temp} °C`, r2(kt, 3), 'd⁻¹'], ['DBO entrada / salida', `${dboIn.toFixed(0)} / ${dboOut.toFixed(0)}`, 'mg/L']],
+      notes: 'Flujo subsuperficial horizontal, modelo de primer orden (Reed). Grava de 20 a 40 mm y vegetación local.', out: { dbo: dboOut, sst: 10 }, area: Ar };
+  },
+  imhoff(B) {
+    const Vs = B.q_m3h * 2, As = B.qmax_m3h / 1.0;
+    const fT = B.temp >= 20 ? 1 : B.temp >= 15 ? 1.4 : 2.0;
+    const Vd = B.pob_eq * 0.07 * fT;
+    const Ws = Math.max(1.2, Math.sqrt(As / 3)), L = Math.max(3 * Ws, As / Ws);
+    const Wt = Ws + 2 * 0.7 + 0.4, hs = Math.max(1.5, Vs / (L * Ws) + 0.6);
+    const hd = Math.max(1.5, Vd / (L * Wt));
+    const n = Math.max(1, Math.ceil(L / 14)), Lm = L / n;
+    const lodo = B.q_m3d * B.sst / 1000 * 0.6 * 0.5;
+    return { dims: { L: Lm, n, Ws, Wt, hs, hd },
+      data: [['Volumen de sedimentación', r2(Vs, 0), 'm³'], ['Volumen de digestión', r2(Vd, 0), 'm³'], ['Módulos', n, 'u'],
+             ['Planta del módulo', `${Lm.toFixed(1)} × ${Wt.toFixed(1)}`, 'm'], ['Profundidad total', r2(hs + hd + 0.5, 1), 'm'], ['Remoción DBO', 35, '%']],
+      notes: `Sedimentación y digestión en el mismo tanque. Digestión de 70 L/hab-eq corregida por temperatura (×${fT}).`,
+      out: { dbo: B.dbo * 0.65, sst: B.sst * 0.4 }, lodo };
+  },
+  aireacion(B) {
+    const trh = 20, H = 4, V = B.q_m3h * trh, Ar = V / H, n = Ar > 600 ? 2 : 1;
+    const W = Math.sqrt(Ar / n / 2), L = 2 * W;
+    const ef = 0.92, rem = B.q_m3d * B.dbo * ef / 1000;
+    const o2 = 1.5 * rem, kwh = o2 / 1.6, kw = kwh / 24;
+    const na = Math.max(2 * n, Math.ceil(kw / 7.5));
+    return { dims: { L, W, H, n, na },
+      data: [['Volumen', r2(V, 0), 'm³'], ['TRH', trh, 'h'], ['Reactores', n, 'u'], ['Reactor (largo × ancho)', `${L.toFixed(1)} × ${W.toFixed(1)}`, 'm'],
+             ['Demanda de oxígeno', r2(o2, 0), 'kg O₂/d'], ['Potencia de aireación', r2(kw, 1), 'kW'], ['Aireadores', na, 'u'], ['Remoción DBO', 92, '%']],
+      notes: 'Aireación extendida (edad de lodos de 20 a 30 d): lodo más estable, pero alto consumo de energía.',
+      out: { dbo: B.dbo * (1 - ef), sst: 25 }, lodo: 0.65 * rem, kwh };
+  },
+  lechos(B, lodo, A) {
+    const carga = A.carga_lechos || 150, Ar = lodo * 365 / carga, n = Math.max(2, Math.ceil(Ar / 40));
+    return { dims: { n, W: 5, L: 8, cubierta: A.cubierta },
+      data: [['Lodo a secar', r2(lodo, 0), 'kg SST/d'], ['Carga de diseño', carga, 'kg SST/m²·año'], ['Área requerida', r2(Ar, 0), 'm²'], ['Celdas de 5 × 8 m', n, 'u']],
+      notes: 'Grava, arena y ladrillo. Con cubierta para climas lluviosos.', out: {} };
+  },
+};
+
+/* ---------- trenes de tratamiento ---------- */
+const TRENES = {
+  A: { nombre: 'UASB + filtro percolador', desc: 'Anaerobio con biofiltro. Bajo consumo de energía y operación media: el estándar en clima cálido.', op: 'Media', opN: 2 },
+  B: { nombre: 'Tanque Imhoff + humedal', desc: 'Lo más simple de operar. Sin energía. Pide mucha área y es para caudales pequeños.', op: 'Baja', opN: 1 },
+  C: { nombre: 'Lodos activados (aireación extendida)', desc: 'Compacto y con muy buena calidad de salida, pero con alto consumo eléctrico y operación exigente.', op: 'Alta', opN: 3 },
+};
+
+function sizeTrain(key, B, A, I) {
+  const u = [], warns = [];
+  let energia = 0, lodo = 0, dbo = B.dbo;
+  const ph2 = A.etapas ? 2 : 1;
+  u.push({ id: 'rejillas', fn: 'rejillas', name: 'Canal de rejillas', stage: 'preliminar', phase: 1, S: S.rejillas(B) });
+  u.push({ id: 'desarenador', fn: 'desarenador', name: 'Desarenador', stage: 'preliminar', phase: 1, S: S.desarenador(B) });
+  if (key === 'A') {
+    const ua = S.uasb(B, A); u.push({ id: 'uasb', fn: 'uasb', name: 'Reactor UASB', stage: 'primario', phase: 1, S: ua, sludge: true });
+    const fp = S.fp(B, ua.out.dbo, A); u.push({ id: 'fp', fn: 'fp', name: 'Filtro percolador', stage: 'secundario', phase: ph2, S: fp });
+    const sd = S.sed(B, fp.out.dbo); u.push({ id: 'sed', fn: 'sed', name: 'Sedimentador secundario', stage: 'secundario', phase: ph2, S: sd });
+    dbo = sd.out.dbo; lodo = ua.lodo; energia = B.q_m3d * 0.03;
+    if (A.humedal) { const h = S.humedal(B, dbo, Math.max(10, Math.min(I.meta * 0.6, dbo * 0.6))); u.push({ id: 'humedal', fn: 'humedal', name: 'Humedal de pulimento', stage: 'terciario', phase: ph2, S: h }); dbo = h.out.dbo; }
+    if (B.temp < 18) warns.push({ t: `A ${B.temp} °C el UASB pierde eficiencia: TRH alargado y remoción reducida.` });
+    if (B.dbo > 800) warns.push({ t: 'Para agua industrial se necesita además ecualización y retirar grasas (trampa o DAF) antes del UASB.' });
+  }
+  if (key === 'B') {
+    const im = S.imhoff(B); u.push({ id: 'imhoff', fn: 'imhoff', name: 'Tanque Imhoff', stage: 'primario', phase: 1, S: im, sludge: true });
+    const h = S.humedal(B, im.out.dbo, Math.max(10, I.meta * 0.8)); u.push({ id: 'humedal', fn: 'humedal', name: 'Humedal subsuperficial', stage: 'secundario', phase: ph2, S: h });
+    dbo = h.out.dbo; lodo = im.lodo;
+    if (B.pob_eq > 3000) warns.push({ t: 'Pasa de ~3.000 hab-eq: el humedal se vuelve muy grande y el Imhoff, profundo.', bad: B.pob_eq > 10000 });
+    if (B.dbo > 600) warns.push({ t: 'Agua con carga orgánica alta: el Imhoff no es adecuado.', bad: true });
+  }
+  if (key === 'C') {
+    const ae = S.aireacion(B); u.push({ id: 'aireacion', fn: 'aireacion', name: 'Reactor de aireación', stage: 'secundario', phase: 1, S: ae, sludge: true });
+    const sd = S.sed(B, ae.out.dbo, 16); u.push({ id: 'sed', fn: 'sed', name: 'Sedimentador secundario', stage: 'secundario', phase: 1, S: sd });
+    dbo = Math.min(sd.out.dbo, ae.out.dbo); energia = ae.kwh; lodo = ae.lodo;
+    if (B.dbo > 800) warns.push({ t: 'Con esta carga, la aireación por sí sola consume mucha energía: conviene un pretratamiento anaerobio.' });
+  }
+  if (A.cloro) u.push({ id: 'cloro', fn: 'cloro', name: 'Tanque de contacto de cloro', stage: 'terciario', phase: key === 'C' ? ph2 : 1, S: S.cloro(B, dbo) });
+  u.push({ id: 'lechos', fn: 'lechos', name: 'Lechos de secado', stage: 'lodos', phase: 1, S: S.lechos(B, lodo, A) });
+  const cumple = dbo <= I.meta;
+  if (!cumple) warns.push({ t: `No alcanza la meta de ${I.meta} mg/L de DBO.` + (key === 'A' && !A.humedal ? ' Activa el humedal de pulimento en Ajustes.' : ''), bad: true });
+  const viable = !warns.some(w => w.bad);
+  return { key, units: u, dbo, cumple, viable, energia, lodo, warns, ...TRENES[key] };
+}
+
+/* =========================================================================
+   2. GEOMETRÍA EN EL NAVEGADOR (Y arriba, flujo en +X, Z lateral)
+   ========================================================================= */
+const mk = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
+const MAT = {
+  concreto: mk('#9e9e99', { side: THREE.DoubleSide }), concretoOsc: mk('#6b6b68'), metal: mk('#b4b8bc', { metalness: .85, roughness: .35 }),
+  baranda: mk('#f2bf1a', { roughness: .5 }), tuberia: mk('#e0e0dc', { roughness: .5 }), tubLodo: mk('#8c5940'),
+  grava: mk('#8c8576', { roughness: 1 }), arena: mk('#ccb88c', { roughness: 1 }), lodo: mk('#3f2e1f'), vegetacion: mk('#3f8a34'),
+  gas: mk('#d1b333', { metalness: .3, roughness: .5 }),
+  cubierta: mk('#dbeef3', { transparent: true, opacity: .35, roughness: .2, depthWrite: false, side: THREE.DoubleSide }),
+  aguaCruda: mk('#5c4d2e', { transparent: true, opacity: .85, roughness: .1, depthWrite: false }),
+  aguaAnaerobia: mk('#474533', { transparent: true, opacity: .85, roughness: .1, depthWrite: false }),
+  aguaAerobia: mk('#6b5a35', { transparent: true, opacity: .9, roughness: .3, depthWrite: false }),
+  aguaSecundaria: mk('#4d6b61', { transparent: true, opacity: .8, roughness: .08, depthWrite: false }),
+  aguaTratada: mk('#3380b3', { transparent: true, opacity: .75, roughness: .05, depthWrite: false }),
+};
+const UP = new THREE.Vector3(0, 1, 0);
+function add(g, geo, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = !m.transparent; o.receiveShadow = true; g.add(o); return o; }
+const box = (g, w, h, d, x, y, z, m) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z);
+const boxC = (g, w, h, d, x, y, z, m) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+const cyl = (g, r, h, x, y, z, m, rt = r, seg = 40) => add(g, new THREE.CylinderGeometry(rt, r, h, seg), m, x, y + h / 2, z);
+function tube(g, ro, t, h, x, y, z, m, seg = 64) {
+  const ri = ro - t, p = [[ri, 0], [ro, 0], [ro, h], [ri, h], [ri, 0]].map(([a, b]) => new THREE.Vector2(a, b));
+  return add(g, new THREE.LatheGeometry(p, seg), m, x, y, z);
+}
+function pipe(g, a, b, r, m, seg = 12) {
+  a = new THREE.Vector3(...a); b = new THREE.Vector3(...b);
+  const d = b.clone().sub(a), o = add(g, new THREE.CylinderGeometry(r, r, d.length(), seg), m);
+  o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(UP, d.normalize()); return o;
+}
+function openBox(g, L, W, H, t, x, y, z, m, floor = true) {
+  box(g, L, H, t, x, y, z - W / 2 + t / 2, m); box(g, L, H, t, x, y, z + W / 2 - t / 2, m);
+  box(g, t, H, W - 2 * t, x - L / 2 + t / 2, y, z, m); box(g, t, H, W - 2 * t, x + L / 2 - t / 2, y, z, m);
+  if (floor) box(g, L, t, W, x, y - t, z, m);
+}
+function railLine(g, a, b, h = 1) {
+  pipe(g, [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], .03, MAT.baranda, 6);
+  const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), n = Math.max(1, Math.round(A.distanceTo(Bv) / 1.5));
+  for (let k = 0; k <= n; k++) { const p = A.clone().lerp(Bv, k / n); pipe(g, [p.x, p.y, p.z], [p.x, p.y + h, p.z], .025, MAT.baranda, 6); }
+}
+function railRing(g, R, y, cx = 0, cz = 0, h = 1) {
+  const t = add(g, new THREE.TorusGeometry(R, .03, 6, 72), MAT.baranda, cx, y + h, cz); t.rotation.x = Math.PI / 2;
+  const n = Math.max(8, Math.round(2 * Math.PI * R / 2));
+  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(.025, .025, h, 6), MAT.baranda, n), d = new THREE.Object3D();
+  for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n; d.position.set(cx + R * Math.cos(a), y + h / 2, cz + R * Math.sin(a)); d.updateMatrix(); post.setMatrixAt(k, d.matrix); }
+  g.add(post);
+}
+const hs = (x, y, z, title, body) => ({ p: [x, y, z], title, body });
+
+const BUILD = {
+  rejillas(g, s) {
+    const { b, L, H, nc, nb, ang, tir, e } = s.dims, t = .2, W = nc * b + (nc + 1) * t;
+    box(g, L, .2, W, 0, -.2, 0, MAT.concreto);
+    for (let k = 0; k <= nc; k++) box(g, L, H, t, 0, 0, -W / 2 + t / 2 + k * (b + t), MAT.concreto);
+    box(g, .6, H, W, -L / 2 - .3, 0, 0, MAT.concreto);
+    box(g, L, tir, b, 0, 0, -W / 2 + t + b / 2, MAT.aguaCruda);
+    const a = ang * Math.PI / 180, Lb = H / Math.sin(a);
+    for (let k = 0; k < nc; k++) for (let i = 0; i < nb; i++) {
+      const o = boxC(g, .04, Lb, e, .3, H / 2, -W / 2 + t + k * (b + t) + (i + .5) * b / nb, MAT.metal); o.rotation.z = -(Math.PI / 2 - a);
+    }
+    railLine(g, [-L / 2, H, W / 2 + .05], [L / 2, H, W / 2 + .05], .9);
+    return { fp: [L + 1.2, W], hs: [hs(.3, H + .4, -W / 2 + t + b / 2, 'Rejilla de barras', `Barras separadas ${s.dims.s * 1000} mm que retienen los sólidos gruesos. Limpieza manual.`),
+                                    hs(0, H + .4, W / 2 - t - b / 2, 'Canal de bypass', 'Desvía el caudal durante el mantenimiento.')] };
+  },
+  desarenador(g, s) {
+    const { b, L, H, h, nc } = s.dims, t = .2, W = nc * b + (nc + 1) * t;
+    box(g, L + 1.6, .2, W, 0, -.2, 0, MAT.concreto);
+    for (let k = 0; k <= nc; k++) box(g, L, H, t, 0, 0, -W / 2 + t / 2 + k * (b + t), MAT.concreto);
+    openBox(g, .8, W, H, t, -L / 2 - .4, 0, 0, MAT.concreto, false); openBox(g, .8, W, H, t, L / 2 + .4, 0, 0, MAT.concreto, false);
+    for (let k = 0; k < nc; k++) { const z = -W / 2 + t + b / 2 + k * (b + t); box(g, L, .15, b, 0, 0, z, MAT.arena);
+      for (const sx of [-1, 1]) box(g, .03, H + .5, b + .04, sx * (L / 2 + .05), .1, z, MAT.metal); }
+    box(g, L + 1.4, .3 + h, b, 0, 0, -W / 2 + t + b / 2, MAT.aguaCruda);
+    return { fp: [L + 1.6, W], hs: [hs(0, H + .4, -W / 2 + t + b / 2, 'Canal desarenador', 'Velocidad controlada: la arena sedimenta y la materia orgánica sigue de largo.'),
+                                    hs(-(L / 2), H + 1, W / 2 - t - b / 2, 'Compuertas', 'Se opera un canal mientras el otro se limpia.')] };
+  },
+  uasb(g, s) {
+    const { D, H, n } = s.dims, R = D / 2, t = .3, gap = 2, Lt = n * D + (n - 1) * gap;
+    for (let i = 0; i < n; i++) {
+      const x = -Lt / 2 + R + i * (D + gap);
+      tube(g, R, t, H + .5, x, 0, 0, MAT.concreto); cyl(g, R, .3, x, -.3, 0, MAT.concreto);
+      cyl(g, R - t, H - .05, x, 0, 0, MAT.aguaAnaerobia); cyl(g, R - t - .02, H * .35, x, .01, 0, MAT.lodo);
+      const nh = Math.max(2, Math.floor((D - 2 * t) / 1.6)), pitch = (D - 2 * t) / nh;
+      for (let k = 0; k < nh; k++) {
+        const xx = x - R + t + pitch * (k + .5), half = Math.sqrt(Math.max(.1, (R - t) ** 2 - (xx - x) ** 2));
+        for (const sg of [-1, 1]) { const o = boxC(g, .04, pitch * .62, 2 * half - .1, xx + sg * pitch * .2, H - .9, 0, MAT.metal); o.rotation.z = sg * .87; }
+      }
+      boxC(g, .5, .5, D - 2 * t - .2, x, H + .3, 0, MAT.gas);
+      pipe(g, [x, H + .55, R - .6], [x, H + .55, R + 1.2], .08, MAT.gas); pipe(g, [x, H + .55, R + 1.2], [x, 0, R + 1.2], .08, MAT.gas);
+      box(g, 1, .08, D + .4, x + 1.2, H + .5, 0, MAT.baranda); railRing(g, R + .02, H + .5, x, 0);
+      box(g, 1.2, .6, 1.2, x, H + .2, -R - .9, MAT.tuberia);
+    }
+    const x0 = -Lt / 2 + R;
+    return { fp: [Lt, D], hs: [hs(x0 - R * .4, H * .25, 0, 'Manto de lodos', 'Lodo granular anaerobio que degrada la materia orgánica sin oxígeno ni energía eléctrica.'),
+      hs(x0, H - .6, 0, 'Separador trifásico', 'Separa el biogás, el agua tratada y el lodo.'),
+      hs(x0, H + 1, R + 1.2, 'Biogás', `Unos ${Math.round(s.ch4)} Nm³/d de metano estimados. Se quema en tea o se aprovecha.`),
+      hs(x0, H + 1.2, -R - .9, 'Caja de distribución', 'Reparte el afluente hasta el fondo del reactor.')] };
+  },
+  fp(g, s, spin) {
+    const { D, H } = s.dims, R = D / 2, t = .25, Hw = H + 1.2;
+    tube(g, R, t, Hw, 0, 0, 0, MAT.concreto); cyl(g, R, .3, 0, -.3, 0, MAT.concreto);
+    cyl(g, R - t, H, 0, .6, 0, MAT.grava, R - t, 64); cyl(g, R - t, .1, 0, .5, 0, MAT.concretoOsc, R - t, 64);
+    for (let k = 0; k < 12; k++) { const a = 2 * Math.PI * k / 12; const o = boxC(g, .6, .35, .35, R * Math.cos(a), .3, R * Math.sin(a), MAT.concretoOsc); o.rotation.y = -a; }
+    const arm = new THREE.Group(); arm.position.set(0, .6 + H + .35, 0); g.add(arm); spin.push(arm);
+    cyl(arm, .25, .9, 0, -.35, 0, MAT.metal);
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 2 * k; pipe(arm, [0, .2, 0], [(R - t - .2) * Math.cos(a), .2, (R - t - .2) * Math.sin(a)], .07, MAT.metal); }
+    railRing(g, R + .05, Hw, 0, 0);
+    const nst = Math.floor(Hw / .18); for (let k = 0; k < nst; k++) box(g, .9, .05, .28, R + .6, k * .18, -nst * .14 + k * .28, MAT.metal);
+    return { fp: [D + 1.5, D + 1], hs: [hs(R * .5, .6 + H, 0, 'Medio filtrante', `Lecho de piedra de ${H} m donde crece la biopelícula aerobia.`),
+      hs(0, .6 + H + 1, 0, 'Distribuidor rotatorio', 'Gira con la reacción del propio chorro, sin motor.'),
+      hs(R + .3, .6, 0, 'Ventilación natural', 'El aire entra por las aberturas inferiores y el falso fondo.')] };
+  },
+  sed(g, s) {
+    const { D, H } = s.dims, R = D / 2;
+    tube(g, R, .25, H + .4, 0, 0, 0, MAT.concreto); add(g, new THREE.CylinderGeometry(R, .6, 1.2, 48), MAT.concretoOsc, 0, -.6, 0);
+    cyl(g, R - .26, H - .05, 0, 0, 0, MAT.aguaSecundaria, R - .26, 64); cyl(g, .8, 1.2, 0, H - .8, 0, MAT.metal);
+    boxC(g, D + .6, .1, .9, 0, H + .45, 0, MAT.metal);
+    railLine(g, [-R - .3, H + .5, .45], [R + .3, H + .5, .45]); railLine(g, [-R - .3, H + .5, -.45], [R + .3, H + .5, -.45]);
+    tube(g, R - .3, .04, .25, 0, H - .15, 0, MAT.metal);
+    return { fp: [D, D], hs: [hs(R - .35, H + .3, 0, 'Vertedero perimetral', 'El agua clarificada rebosa por todo el perímetro.'),
+      hs(0, H + .9, 0, 'Puente y rasqueta', 'La rasqueta lleva el lodo a la tolva central para extraerlo.')] };
+  },
+  cloro(g, s) {
+    const { L, W, H, np } = s.dims;
+    openBox(g, L, W, H + .3, .2, 0, 0, 0, MAT.concreto);
+    const pitch = (L - .4) / (np + 1);
+    for (let k = 0; k < np; k++) box(g, .12, H + .3, Math.max(.3, W - 1), -L / 2 + .2 + pitch * (k + 1), 0, (k % 2 ? -1 : 1) * .3, MAT.concretoOsc);
+    box(g, L - .4, H - .1, W - .4, 0, 0, 0, MAT.aguaTratada);
+    box(g, 2.4, 2.6, Math.max(2.4, W), -L / 2 - 1.5, 0, 0, MAT.concreto); box(g, 2.6, .15, Math.max(2.4, W) + .2, -L / 2 - 1.5, 2.6, 0, MAT.concretoOsc);
+    return { fp: [L + 3, Math.max(2.4, W)], hs: [hs(0, H + .5, 0, 'Pantallas en serpentín', `${np + 1} pasos: todo el volumen cumple el tiempo de contacto.`),
+      hs(-L / 2 - 1.5, 3, 0, 'Caseta de dosificación', 'Hipoclorito dosificado según el caudal. Punto de muestreo final.')] };
+  },
+  humedal(g, s) {
+    const { n, L, W, prof } = s.dims, t = .25, gap = 1.2, Wt = n * W + (n - 1) * gap;
+    const zs = Array.from({ length: n }, (_, i) => -Wt / 2 + W / 2 + i * (W + gap));
+    let cnt = 0; const pts = [];
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const z of zs) {
+      openBox(g, L, W, prof + .3, t, 0, -prof, z, MAT.concreto, false);
+      box(g, L - 2 * t, prof, W - 2 * t, 0, -prof, z, MAT.grava);
+      box(g, 1, .2, W, -L / 2 - .5, .1, z, MAT.concreto); box(g, 1, .2, W, L / 2 + .5, .1, z, MAT.concreto);
+      const sp = Math.max(.9, Math.sqrt(L * W / 900));
+      for (let i = 0; i * sp < L - 4; i++) for (let j = 0; j * sp < W - 1; j++)
+        pts.push([-L / 2 + 2 + i * sp + (rnd() - .5) * .6, z - W / 2 + .5 + j * sp + (rnd() - .5) * .6, .8 + rnd() * .8, .7 + rnd() * .5]);
+    }
+    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(.25, 1, 5), MAT.vegetacion, pts.length), d = new THREE.Object3D();
+    pts.forEach(([x, z, h, s2], k) => { d.position.set(x, h / 2, z); d.scale.set(s2, h, s2); d.rotation.y = k; d.updateMatrix(); im.setMatrixAt(k, d.matrix); });
+    im.castShadow = true; g.add(im);
+    return { fp: [L + 2, Wt], hs: [hs(0, 1.9, zs[0], 'Lecho de grava plantado', `El agua circula bajo la superficie, a ${String(prof).replace('.', ',')} m: sin olores ni mosquitos.`),
+      hs(-L / 2 - .5, .6, zs[n - 1], 'Zona de entrada', 'Grava gruesa y tubo perforado reparten el caudal.'),
+      hs(L * .25, 1.9, zs[n - 1], 'Zona de raíces', 'Las raíces dan oxígeno y soporte a las bacterias que pulen la DBO, los SST y los patógenos.')] };
+  },
+  imhoff(g, s) {
+    const { L, n, Ws, Wt, hs: hS, hd } = s.dims, gap = 1.5, Lt = n * L + (n - 1) * gap, Htop = .5;
+    for (let i = 0; i < n; i++) {
+      const x = -Lt / 2 + L / 2 + i * (L + gap);
+      openBox(g, L, Wt, Htop + .3, .25, x, 0, 0, MAT.concreto);                     // sobre el terreno (el resto está enterrado)
+      box(g, L - .5, .02, Wt - .5, x, Htop - .02, 0, MAT.aguaAnaerobia);
+      for (const sz of [-1, 1]) {                                                   // muros del compartimento de sedimentación (en V)
+        const o = boxC(g, L - .5, hS, .15, x, Htop - hS / 2 + .3, sz * (Ws / 2), MAT.concretoOsc); o.rotation.x = sz * .35;
+      }
+      for (const sz of [-1, 1]) box(g, L - .5, .06, .6, x, Htop + .05, sz * (Ws / 2 + .45), MAT.gas);   // ventilación de gases
+      railLine(g, [x - L / 2, Htop + .3, Wt / 2 + .1], [x + L / 2, Htop + .3, Wt / 2 + .1]);
+      // corte visual del digestor bajo el terreno
+      box(g, L - .5, hd, Wt - .5, x, Htop - hS - hd, 0, MAT.aguaAnaerobia); box(g, L - .5, hd * .5, Wt - .5, x, Htop - hS - hd, 0, MAT.lodo);
+    }
+    return { fp: [Lt, Wt], hs: [hs(-Lt / 2 + L / 2, Htop + .6, 0, 'Compartimento de sedimentación', 'Los sólidos caen por la ranura hacia el digestor inferior.'),
+      hs(-Lt / 2 + L / 2, Htop - hS - hd / 2, 0, 'Digestor (enterrado)', `Los lodos se digieren durante semanas. Profundidad total de ~${(hS + hd + .5).toFixed(1).replace('.', ',')} m.`),
+      hs(-Lt / 2 + L / 2, Htop + .6, Ws / 2 + .45, 'Ventilación de gases', 'Por aquí sale el gas de la digestión sin perturbar la sedimentación.')] };
+  },
+  aireacion(g, s, spin) {
+    const { L, W, H, n, na } = s.dims, gap = 1.5, Wt = n * W + (n - 1) * gap, per = Math.ceil(na / n);
+    for (let i = 0; i < n; i++) {
+      const z = -Wt / 2 + W / 2 + i * (W + gap);
+      openBox(g, L, W, H + .5, .3, 0, 0, z, MAT.concreto); box(g, L - .6, H - .05, W - .6, 0, 0, z, MAT.aguaAerobia);
+      for (let k = 0; k < per; k++) {
+        const x = -L / 2 + L * (k + .5) / per;
+        const a = new THREE.Group(); a.position.set(x, H, z); g.add(a); spin.push(a);
+        cyl(a, .9, .25, 0, -.05, 0, MAT.metal, .9, 10); cyl(a, .2, .9, 0, .2, 0, MAT.metal);
+        add(g, new THREE.RingGeometry(1.0, 1.6, 32), mk('#e8efe8', { transparent: true, opacity: .55, depthWrite: false }), x, H + .01, z).rotation.x = -Math.PI / 2;
+      }
+      box(g, L + .4, .08, 1, 0, H + .5, z + W / 2 + .5, MAT.baranda);
+      railLine(g, [-L / 2, H + .58, z + W / 2 + 1], [L / 2, H + .58, z + W / 2 + 1]);
+    }
+    return { fp: [L, Wt + 1], hs: [hs(-L / 2 + L / per / 2, H + 1.2, -Wt / 2 + W / 2, 'Aireadores superficiales', `${na} equipos que mezclan e inyectan oxígeno. Son el principal costo de operación.`),
+      hs(0, H * .5, -Wt / 2 + W / 2, 'Licor mixto', 'Biomasa aerobia en suspensión, con edad de lodos de 20 a 30 días.')] };
+  },
+  lechos(g, s) {
+    const { n, W, L, cubierta } = s.dims, t = .2, Lt = n * W + (n + 1) * t;
+    const xs = Array.from({ length: n }, (_, i) => -Lt / 2 + t + W / 2 + i * (W + t));
+    box(g, Lt, .15, L, 0, -.15, 0, MAT.concreto);
+    for (let k = 0; k <= n; k++) box(g, t, .9, L, -Lt / 2 + t / 2 + k * (W + t), 0, 0, MAT.concreto);
+    box(g, Lt, .9, t, 0, 0, -L / 2 + t / 2, MAT.concreto); box(g, Lt, .9, t, 0, 0, L / 2 - t / 2, MAT.concreto);
+    xs.forEach((x, i) => { box(g, W, .3, L - 2 * t, x, 0, 0, MAT.grava); box(g, W, .15, L - 2 * t, x, .3, 0, MAT.arena); box(g, W, i % 2 ? .1 : .25, L - 2 * t, x, .45, 0, MAT.lodo); });
+    pipe(g, [-Lt / 2, 1, -L / 2 - .4], [Lt / 2, 1, -L / 2 - .4], .08, MAT.tubLodo);
+    if (cubierta) {
+      for (const x of [-Lt / 2, ...xs.map(x => x + W / 2 + t / 2)]) { for (const z of [-L / 2, L / 2]) box(g, .12, 3.2, .12, x, 0, z, MAT.metal); boxC(g, .1, .15, L, x, 3.2, 0, MAT.metal); }
+      box(g, Lt + .4, .03, L + .6, 0, 3.3, 0, MAT.cubierta);
+    }
+    return { fp: [Lt, L], hs: [hs(xs[0], 1.2, L / 2 - .5, 'Capas filtrantes', 'Grava, arena y ladrillo. El lixiviado vuelve a la cabecera de la planta.'),
+      ...(cubierta ? [hs(0, 3.8, 0, 'Cubierta', 'Protege de la lluvia y acelera el secado.')] : [])] };
+  },
+};
+
+/* =========================================================================
+   3. ESCENA
+   ========================================================================= */
+const host = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+const labelR = new CSS2DRenderer(); labelR.setSize(innerWidth, innerHeight);
+Object.assign(labelR.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' }); host.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#dfe9ef'); scene.fog = new THREE.Fog('#dfe9ef', 300, 900);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .45;
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .1, 3000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * .48; controls.screenSpacePanning = false;
+scene.add(new THREE.HemisphereLight('#ffffff', '#8a9a7a', .9));
+const sun = new THREE.DirectionalLight('#fff6e8', 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; scene.add(sun, sun.target);
+function groundTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#9fb08a'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(80,100,60,${Math.random() * .08})`; g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3); }
+  g.strokeStyle = 'rgba(60,80,50,.18)'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(200, 200); return t;
+}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -.01; ground.receiveShadow = true; scene.add(ground);
+
+const STAGES = {
+  preliminar: { label: 'Pretratamiento', color: '#c9a227' }, primario: { label: 'Tratamiento primario / anaerobio', color: '#8a5a44' },
+  secundario: { label: 'Tratamiento secundario', color: '#3f7cac' }, terciario: { label: 'Pulimento y desinfección', color: '#2e9e6b' },
+  lodos: { label: 'Manejo de lodos', color: '#7d6b91' }, conducciones: { label: 'Conducciones', color: '#8b97a3' },
+};
+const stageColor = s => STAGES[s]?.color || '#8b97a3';
+const ghostMat = new THREE.MeshStandardMaterial({ color: '#fff', transparent: true, opacity: .14, depthWrite: false, roughness: 1 });
+const selBox = new THREE.Box3Helper(new THREE.Box3(), '#1f6f9f'); selBox.visible = false; scene.add(selBox);
+
+let plant = null, units3d = [], spinners = [], lotObj = null, plantBox = new THREE.Box3(), selected = null, activeHS = null;
+
+function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); g.removeFromParent(); }
+function buildPlant(train) {
+  if (plant) { disposeGroup(plant); units3d.forEach(u => { u.label?.removeFromParent(); u.hs.forEach(h => h.label.removeFromParent()); }); }
+  plant = new THREE.Group(); scene.add(plant); units3d = []; spinners = []; selected = null; selBox.visible = false;
+  const gap = 4; let x = 0; const ends = []; let sludgeUnit = null, lechos = null;
+  for (const u of train.units) {
+    const g = new THREE.Group(); plant.add(g);
+    const r = BUILD[u.fn](g, u.S, spinners);
+    const rec = { ...u, g, fpr: r.fp, hsDefs: r.hs, hs: [] };
+    if (u.fn === 'lechos') { lechos = rec; } else {
+      g.position.set(x + r.fp[0] / 2, 0, 0); ends.push([x, x + r.fp[0]]); x += r.fp[0] + gap;
+      if (u.sludge) sludgeUnit = rec;
+    }
+    units3d.push(rec);
+  }
+  if (lechos && sludgeUnit) lechos.g.position.set(sludgeUnit.g.position.x, 0, -(sludgeUnit.fpr[1] / 2 + 6 + lechos.fpr[1] / 2));
+  // conducciones
+  const cg = new THREE.Group(); plant.add(cg);
+  for (let i = 0; i < ends.length - 1; i++) { pipe(cg, [ends[i][1] - .3, .35, 0], [ends[i + 1][0] + .3, .35, 0], .1, MAT.tuberia); box(cg, .9, .7, .9, ends[i + 1][0] - .6, 0, 0, MAT.concreto); }
+  pipe(cg, [ends.at(-1)[1], .35, 0], [ends.at(-1)[1] + 6, .35, 0], .1, MAT.tuberia);
+  if (lechos && sludgeUnit) pipe(cg, [sludgeUnit.g.position.x, .2, -sludgeUnit.fpr[1] / 2], [sludgeUnit.g.position.x, .2, lechos.g.position.z + lechos.fpr[1] / 2 + .4], .08, MAT.tubLodo);
+  // centrar la planta en el origen
+  plant.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(plant); const c = bb.getCenter(new THREE.Vector3());
+  plant.position.set(-c.x, 0, -c.z); plant.updateMatrixWorld(true);
+  plantBox.setFromObject(plant);
+  for (const u of units3d) {
+    u.box = new THREE.Box3().setFromObject(u.g);
+    u.g.traverse(o => { if (o.isMesh) o.userData._mat = o.material; o.userData.unit = u.id; });
+    const el = document.createElement('div'); el.className = 'ulabel';
+    el.innerHTML = `<span class="dot" style="background:${stageColor(u.stage)}"></span>${u.name}`;
+    el.onclick = e => { e.stopPropagation(); select(u, true); };
+    u.label = new CSS2DObject(el); const cc = u.box.getCenter(new THREE.Vector3()); u.label.position.set(cc.x, u.box.max.y + 1.2, cc.z); scene.add(u.label);
+    u.hsDefs.forEach((d, i) => {
+      const e2 = document.createElement('div'); e2.className = 'hsm'; e2.textContent = i + 1;
+      const lab = new CSS2DObject(e2); lab.position.set(...d.p); u.g.add(lab);
+      const h = { ...d, n: i + 1, el: e2, label: lab, unit: u };
+      e2.onclick = ev => { ev.stopPropagation(); focusHotspot(h); };
+      u.hs.push(h);
+    });
+  }
+  const size = plantBox.getSize(new THREE.Vector3()), R = Math.max(size.x, size.z, 30);
+  sun.position.set(R * .4, R * .8, R * .5); sun.target.position.set(0, 0, 0);
+  Object.assign(sun.shadow.camera, { left: -R * .75, right: R * .75, top: R * .75, bottom: -R * .75, near: 1, far: R * 3 }); sun.shadow.camera.updateProjectionMatrix();
+  scene.fog.near = R * 3; scene.fog.far = R * 8;
+  drawLot(); applyVisibility();
+}
+
+/* lote disponible */
+function drawLot() {
+  if (lotObj) { lotObj.traverse(o => o.geometry?.dispose()); lotObj.children.forEach(c => c.isCSS2DObject && c.element.remove()); lotObj.removeFromParent(); lotObj = null; }
+  fit = null;
+  if (!(I.loteL > 0 && I.loteW > 0)) return;
+  const s = plantBox.getSize(new THREE.Vector3()), m = 6;   // 6 m para vías y retiros
+  const ok1 = s.x + m <= I.loteL && s.z + m <= I.loteW, ok2 = s.z + m <= I.loteL && s.x + m <= I.loteW;
+  fit = { ok: ok1 || ok2, rot: !ok1 && ok2, need: [s.x + m, s.z + m] };
+  const L = fit.rot ? I.loteW : I.loteL, W = fit.rot ? I.loteL : I.loteW;
+  lotObj = new THREE.Group();
+  const pts = [[-L / 2, -W / 2], [L / 2, -W / 2], [L / 2, W / 2], [-L / 2, W / 2], [-L / 2, -W / 2]].map(([x, z]) => new THREE.Vector3(x, .05, z));
+  const col = fit.ok ? '#2e8b57' : '#c0392b';
+  lotObj.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col })));
+  const fill = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .08, depthWrite: false }));
+  fill.rotation.x = -Math.PI / 2; fill.position.y = .03; lotObj.add(fill);
+  const el = document.createElement('div'); el.className = 'lotlabel'; el.textContent = `Lote ${I.loteL} × ${I.loteW} m`;
+  const lab = new CSS2DObject(el); lab.position.set(-L / 2 + 6, .1, W / 2); lotObj.add(lab);
+  scene.add(lotObj);
+}
+
+function applyVisibility() {
+  for (const u of units3d) {
+    const ghost = u.phase > phaseView;
+    u.g.traverse(o => { if (o.isMesh) { o.material = ghost ? ghostMat : o.userData._mat; o.castShadow = !ghost && !o.userData._mat.transparent; } });
+    const showHS = !ghost && u === selected;
+    u.hs.forEach(h => { h.label.visible = showHS; h.el.style.display = showHS ? '' : 'none'; });
+    u.label.element.style.opacity = ghost ? .55 : 1;
+    u.label.element.style.display = innerWidth < 860 && selected && u !== selected ? 'none' : '';
+    u.label.element.classList.toggle('compact', innerWidth < 860 && !selected);
+  }
+}
+
+/* cámara */
+let fly = null, homeView = null;
+function flyTo(pos, target, ms = 900) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now(), ms }; }
+function home(animate = true) {
+  const size = plantBox.getSize(new THREE.Vector3()), r = size.length() / 2;
+  const d = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? .75 / camera.aspect : .85);
+  homeView = { pos: new THREE.Vector3(.38, .62, .68).normalize().multiplyScalar(d), target: new THREE.Vector3() };
+  controls.maxDistance = d * 2.5;
+  if (animate) flyTo(homeView.pos, homeView.target); else { camera.position.copy(homeView.pos); controls.target.set(0, 0, 0); }
+}
+function frameBox(box) {
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const r = Math.max(s.x, s.y * 1.5, s.z, 4) * 1.5 * (camera.aspect < 1 ? 1 / camera.aspect : 1);
+  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
+  return { pos: c.clone().add(dir.multiplyScalar(r)).add(new THREE.Vector3(0, r * .62, 0)), target: c };
+}
+function select(u, flyIt = false) {
+  selected = u; activeHS = null; applyVisibility();
+  if (!u) { selBox.visible = false; return; }
+  selBox.box.copy(u.box).expandByScalar(.3); selBox.material.color.set(stageColor(u.stage)); selBox.visible = true;
+  tab = 'unidad'; render(); openSheet();
+  if (flyIt) { const v = frameBox(u.box); flyTo(v.pos, v.target); }
+}
+function focusHotspot(h) {
+  if (selected !== h.unit) select(h.unit);
+  activeHS = h; tab = 'unidad'; render(); openSheet();
+  units3d.forEach(u => u.hs.forEach(x => x.el.classList.toggle('on', x === h)));
+  const p = h.label.getWorldPosition(new THREE.Vector3()), dir = camera.position.clone().sub(controls.target).normalize();
+  flyTo(p.clone().add(dir.multiplyScalar(Math.max(8, h.unit.box.getSize(new THREE.Vector3()).length() * .55))), p);
+}
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6 || !plant) return;
+  ptr.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObject(plant, true).find(i => i.object.material !== ghostMat && i.object.userData.unit);
+  select(hit ? units3d.find(u => u.id === hit.object.userData.unit) : null);
+});
+
+/* =========================================================================
+   4. ESTADO E INTERFAZ
+   ========================================================================= */
+const DEF = { tipo: 'domestica', modo: 'pob', poblacion: 5000, dotacion: 140, q_lps: 5, dbo: 250, sst: 220, temp: 24, meta: 70, loteL: 0, loteW: 0, proyecto: '' };
+const ADEF = { cloro: true, humedal: false, cubierta: true, etapas: false, trh_uasb: 0, cv_fp: .4, carga_lechos: 150 };
+let I = { ...DEF }, A = { ...ADEF }, active = null, results = {}, phaseView = 2, tab = 'datos', fit = null;
+try { const s = JSON.parse(localStorage.getItem('hydrolib-cfg') || 'null'); if (s) { Object.assign(I, s.I); Object.assign(A, s.A); active = s.active; } } catch {}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (v, d = 1) => typeof v === 'number' ? v.toLocaleString('es-CO', { maximumFractionDigits: d }) : esc(v);
+const areaOf = t => { // área ocupada estimada (envolvente + 15 % para vías)
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9, x = 0;
+  for (const u of t.units) { if (u.fn === 'lechos') continue; const f = footprintOf(u); minx = Math.min(minx, x); maxx = x + f[0]; minz = Math.min(minz, -f[1] / 2); maxz = Math.max(maxz, f[1] / 2); x += f[0] + 4; }
+  const l = t.units.find(u => u.fn === 'lechos'); if (l) { const f = footprintOf(l); minz -= f[1] + 6; }
+  return (maxx - minx) * (maxz - minz) * 1.15;
+};
+const _fpCache = new Map();
+function footprintOf(u) { const g = new THREE.Group(); const r = BUILD[u.fn](g, u.S, []); disposeGroup(g); return r.fp; }
+
+function compute() {
+  const B = basis(I);
+  results = { A: sizeTrain('A', B, A, I), B: sizeTrain('B', B, A, I), C: sizeTrain('C', B, A, I) };
+  for (const t of Object.values(results)) t.area = areaOf(t);
+  const cands = Object.values(results).filter(t => t.viable && t.cumple);
+  // puntaje: complejidad de operación + energía por hab-eq + área por hab-eq + advertencias
+  const pe = Math.max(100, B.pob_eq);
+  const score = t => t.opN * .6 + (t.energia / (pe * .05)) * .5 + (t.area / pe / 2) * .5 + t.warns.filter(w => !w.bad).length * .4;
+  cands.sort((a, b) => score(a) - score(b));
+  Object.values(results).forEach(t => t.rec = cands[0] === t);
+  if (!active || !results[active]) active = (cands[0] || results.A).key;
+  return B;
+}
+let B = compute();
+let lastTrain = null;
+function rebuild(reframe) {
+  B = compute();
+  buildPlant(results[active]);
+  if (reframe || lastTrain !== active) home(lastTrain !== null);
+  lastTrain = active;
+  document.getElementById('titulo').textContent = (I.proyecto || 'PTAR') + ' — ' + results[active].nombre;
+  try { localStorage.setItem('hydrolib-cfg', JSON.stringify({ I, A, active })); } catch {}
+}
+
+/* ---------- pestañas ---------- */
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); openSheet(); });
+const body = document.getElementById('body');
+function numField(key, label, unit, hint = '', obj = I, step = 'any') {
+  return `<div class="field"><label for="f-${key}">${label}</label><div class="unitin"><input type="number" id="f-${key}" data-k="${key}" data-o="${obj === I ? 'I' : 'A'}" value="${obj[key] || ''}" step="${step}" inputmode="decimal"><span>${unit}</span></div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+}
+function render() {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'datos') {
+    body.innerHTML = `
+      <div class="sect">Proyecto</div>
+      <div class="field"><label for="f-proyecto">Nombre</label><input id="f-proyecto" type="text" data-k="proyecto" data-o="I" value="${esc(I.proyecto)}" placeholder="PTAR Vereda…" style="width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:14px"></div>
+      <div class="sect">Agua residual</div>
+      <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${k === I.tipo ? 'selected' : ''}>${t.label}</option>`).join('')}</select></div>
+      <div class="seg" style="margin-top:10px"><button data-modo="pob" class="${I.modo === 'pob' ? 'on' : ''}">Por población</button><button data-modo="q" class="${I.modo === 'q' ? 'on' : ''}">Por caudal</button></div>
+      ${I.modo === 'pob' ? numField('poblacion', 'Población a servir', 'hab', 'Población futura al final del horizonte de diseño.', I, 1) + numField('dotacion', 'Dotación', 'L/hab·d')
+                         : numField('q_lps', 'Caudal medio', 'L/s')}
+      ${numField('dbo', 'DBO₅ afluente', 'mg/L', I.tipo === 'domestica' ? 'Si no tienes análisis, 250 mg/L es un valor típico.' : 'Mejor con caracterización real: varía mucho entre plantas.')}
+      ${numField('sst', 'SST afluente', 'mg/L')}
+      ${numField('temp', 'Temperatura del agua', '°C', 'Define el tamaño del UASB y del humedal.')}
+      <div class="sect">Requisito de vertimiento</div>
+      ${numField('meta', 'DBO₅ máxima de salida', 'mg/L', 'Pon el límite que exige la autoridad ambiental para tu caso.')}
+      <div class="sect">Lote disponible (opcional)</div>
+      ${numField('loteL', 'Largo', 'm')}${numField('loteW', 'Ancho', 'm')}
+      <button class="btn primary next" id="goOpc">Ver opciones de tratamiento →</button>
+      <div class="disclaimer">${esc(CONFIG.aviso)}</div>`;
+    body.querySelector('#f-tipo').onchange = e => { const t = TIPOS[e.target.value]; Object.assign(I, { tipo: e.target.value, dbo: t.dbo, sst: t.sst, modo: t.modo }); active = null; render(); rebuild(true); };
+    body.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { I.modo = b.dataset.modo; render(); rebuild(true); });
+    body.querySelector('#goOpc').onclick = () => { tab = 'opciones'; render(); };
+  }
+  else if (tab === 'opciones') {
+    body.innerHTML = `
+      <div class="sect">Base de diseño</div>
+      <div class="metrics">
+        <div class="metric"><small>Caudal medio</small><b>${fmt(B.q_lps)} L/s</b></div>
+        <div class="metric"><small>Carga orgánica</small><b>${fmt(B.carga_dbo, 0)} kg DBO/d</b></div>
+        <div class="metric"><small>Habitantes equivalentes</small><b>${fmt(B.pob_eq, 0)}</b></div>
+        <div class="metric"><small>Meta de DBO de salida</small><b>${I.meta} mg/L</b></div>
+      </div>
+      <div class="sect">Compara y elige</div>
+      ${Object.values(results).map(t => `
+        <div class="card ${t.key === active ? 'on' : ''}" data-t="${t.key}">
+          <div class="top"><h3>${esc(t.nombre)}</h3><span class="badge ${t.rec ? 'b-rec' : t.viable && t.cumple ? 'b-via' : 'b-no'}">${t.rec ? 'Recomendado' : t.viable && t.cumple ? 'Viable' : 'No recomendado'}</span></div>
+          <p>${esc(t.desc)}</p>
+          <div class="metrics">
+            <div class="metric"><small>DBO de salida</small><b class="${t.cumple ? 'ok' : 'bad'}">${fmt(t.dbo, 0)} mg/L</b></div>
+            <div class="metric"><small>Área ocupada aprox.</small><b>${fmt(t.area, 0)} m²</b></div>
+            <div class="metric"><small>Energía de proceso</small><b>${fmt(t.energia, 0)} kWh/d</b></div>
+            <div class="metric"><small>Operación</small><b>${t.op}</b></div>
+          </div>
+          ${t.warns.length ? `<ul class="warns">${t.warns.map(w => `<li class="${w.bad ? 'bad' : ''}">${esc(w.t)}</li>`).join('')}</ul>` : ''}
+        </div>`).join('')}
+      ${fit ? `<div class="fit ${fit.ok ? 'ok' : 'bad'}">${fit.ok ? `La opción elegida cabe en el lote${fit.rot ? ' (girada 90°)' : ''}.` : `No cabe en el lote: necesita unos ${fmt(fit.need[0], 0)} × ${fmt(fit.need[1], 0)} m con vías.`}</div>` : ''}
+      <button class="btn primary next" id="goAj">Ajustar la opción elegida →</button>
+      <div class="disclaimer">Energía de proceso: aireación y bombeo propios del tratamiento; no incluye el bombeo de llegada. Área: envolvente de las unidades más un 15 % para vías. ${esc(CONFIG.aviso)}</div>`;
+    body.querySelectorAll('[data-t]').forEach(c => c.onclick = () => { active = c.dataset.t; render(); rebuild(); });
+    body.querySelector('#goAj').onclick = () => { tab = 'ajustes'; render(); };
+  }
+  else if (tab === 'ajustes') {
+    const t = results[active];
+    body.innerHTML = `
+      <div class="sect">${esc(t.nombre)}</div>
+      <label class="switch ${active !== 'A' ? 'disabled' : ''}"><input type="checkbox" data-a="humedal" ${A.humedal ? 'checked' : ''}><div>Humedal de pulimento<small>Después del sedimentador, para metas exigentes. Solo en UASB + filtro percolador.</small></div></label>
+      <label class="switch"><input type="checkbox" data-a="cloro" ${A.cloro ? 'checked' : ''}><div>Desinfección con cloro<small>Tanque de contacto y caseta de dosificación.</small></div></label>
+      <label class="switch"><input type="checkbox" data-a="cubierta" ${A.cubierta ? 'checked' : ''}><div>Cubierta en lechos de secado<small>Recomendada en zonas lluviosas.</small></div></label>
+      <label class="switch"><input type="checkbox" data-a="etapas" ${A.etapas ? 'checked' : ''}><div>Construir por etapas<small>Etapa 1 con lo mínimo para operar; el resto en la etapa 2.</small></div></label>
+      ${A.etapas ? `<div class="seg" style="margin-top:10px"><button data-ph="1" class="${phaseView === 1 ? 'on' : ''}">Ver etapa 1</button><button data-ph="2" class="${phaseView === 2 ? 'on' : ''}">Etapas 1 + 2</button></div>` : ''}
+      <div class="sect">Criterios (avanzado)</div>
+      ${active === 'A' ? numField('trh_uasb', 'TRH del UASB', 'h', 'Vacío = automático según la temperatura.', A) + numField('cv_fp', 'Carga del filtro percolador', 'kg/m³·d', '', A) : ''}
+      ${numField('carga_lechos', 'Carga de lechos de secado', 'kg/m²·a', '', A)}
+      <div class="sect">Unidades de esta opción</div>
+      <div class="ulist">${units3d.map(u => `<button data-u="${u.id}"><span class="dot" style="background:${stageColor(u.stage)}"></span>${esc(u.name)}</button>`).join('')}</div>
+      <div class="disclaimer">${esc(CONFIG.aviso)}</div>`;
+    body.querySelectorAll('[data-a]').forEach(c => c.onchange = () => { A[c.dataset.a] = c.checked; if (c.dataset.a === 'etapas') phaseView = 2; rebuild(); render(); });
+    body.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { phaseView = +b.dataset.ph; applyVisibility(); render(); });
+    body.querySelectorAll('[data-u]').forEach(b => b.onclick = () => select(units3d.find(u => u.id === b.dataset.u), true));
+  }
+  else {
+    const u = selected;
+    if (!u) { body.innerHTML = `<div class="empty">Toca una unidad en el modelo, o su etiqueta, para ver su dimensionamiento y sus puntos de interés.</div>`; return; }
+    body.innerHTML = `
+      <span class="chip"><span class="dot" style="background:${stageColor(u.stage)}"></span>${esc(STAGES[u.stage].label)}${A.etapas ? ' · Etapa ' + u.phase : ''}</span>
+      <h2>${esc(u.name)}</h2>
+      <table>${u.S.data.map(r => `<tr><td>${esc(r[0])}</td><td class="num">${fmt(r[1], 2)}<span class="u">${esc(r[2])}</span></td></tr>`).join('')}</table>
+      <div class="notes">${esc(u.S.notes)}</div>
+      ${u.hs.length ? '<div class="sect">Puntos de interés</div>' + u.hs.map(h => `<div class="hs ${h === activeHS ? 'on' : ''}" data-h="${h.n}"><span class="n">${h.n}</span><div><b>${esc(h.title)}</b><p>${esc(h.body)}</p></div></div>`).join('') : ''}
+      <div class="disclaimer">${esc(CONFIG.aviso)}</div>`;
+    body.querySelectorAll('[data-h]').forEach(d => d.onclick = () => focusHotspot(u.hs[+d.dataset.h - 1]));
+  }
+  body.querySelectorAll('input[data-k]').forEach(inp => inp.addEventListener('input', () => {
+    const o = inp.dataset.o === 'I' ? I : A, k = inp.dataset.k;
+    o[k] = inp.type === 'text' ? inp.value : (parseFloat(inp.value) || 0);
+    clearTimeout(render._t); render._t = setTimeout(() => { if (valid()) rebuild(['poblacion', 'q_lps', 'dotacion', 'loteL', 'loteW'].includes(k)); }, 250);
+  }));
+}
+function valid() {
+  const q = I.modo === 'pob' ? I.poblacion >= 100 && I.dotacion > 0 : I.q_lps > 0.05;
+  return q && I.dbo >= 30 && I.sst >= 10 && I.temp >= 5 && I.temp <= 40 && I.meta >= 5 && (I.modo === 'q' || I.poblacion <= 300000) && (I.modo === 'pob' || I.q_lps <= 800);
+}
+
+/* ---------- hoja inferior móvil ---------- */
+const panel = document.getElementById('panel');
+document.getElementById('grab').onclick = () => panel.classList.toggle('min');
+const openSheet = () => panel.classList.remove('min');
+function viewOffset() {
+  if (innerWidth >= 860) camera.setViewOffset(innerWidth, innerHeight, 201, 0, innerWidth, innerHeight);
+  else camera.setViewOffset(innerWidth, innerHeight, 0, (panel.classList.contains('min') ? 112 : innerHeight * .52) / 2, innerWidth, innerHeight);
+  camera.updateProjectionMatrix();
+}
+new MutationObserver(viewOffset).observe(panel, { attributes: true, attributeFilter: ['class'] });
+
+/* ---------- solicitud de estudio (lead) ---------- */
+function summaryText() {
+  const t = results[active];
+  return [
+    `Solicitud de estudio — ${I.proyecto || 'PTAR'}`, '',
+    `Tipo de agua: ${TIPOS[I.tipo].label}`,
+    I.modo === 'pob' ? `Población: ${I.poblacion} hab (dotación ${I.dotacion} L/hab·d)` : '',
+    `Caudal medio: ${B.q_lps.toFixed(1)} L/s | DBO ${I.dbo} mg/L | SST ${I.sst} mg/L | T ${I.temp} °C`,
+    `Meta de DBO de salida: ${I.meta} mg/L`, I.loteL ? `Lote: ${I.loteL} × ${I.loteW} m` : '', '',
+    `Opción elegida: ${t.nombre}`,
+    `  DBO salida ≈ ${t.dbo.toFixed(0)} mg/L | Área ≈ ${t.area.toFixed(0)} m² | Energía ≈ ${t.energia.toFixed(0)} kWh/d`,
+    `  Unidades: ${t.units.map(u => u.name).join(', ')}`,
+    `  Ajustes: ${[A.humedal && active === 'A' && 'humedal de pulimento', A.cloro && 'desinfección', A.cubierta && 'lechos cubiertos', A.etapas && 'construcción por etapas'].filter(Boolean).join(', ') || 'ninguno'}`,
+    '', 'Otras opciones evaluadas:',
+    ...Object.values(results).filter(x => x.key !== active).map(x => `  ${x.nombre}: DBO ${x.dbo.toFixed(0)} mg/L, ${x.area.toFixed(0)} m², ${x.energia.toFixed(0)} kWh/d`),
+    '', 'Predimensionamiento automático (requiere validación).'
+  ].filter(l => l !== '').join('\n');
+}
+const modal = document.getElementById('modal'), mbox = document.getElementById('modalbox');
+document.getElementById('bLead').onclick = () => {
+  mbox.innerHTML = `
+    <h2>Solicitar estudio de pre-factibilidad</h2>
+    <p style="font-size:14px;color:var(--ink-2);line-height:1.5;margin-top:0">Revisamos tu configuración, validamos los criterios con la norma aplicable y te entregamos el visor 3D del proyecto con tu terreno y tu marca, listo para presentar.</p>
+    <div class="field"><label for="l-nom">Nombre y entidad</label><input id="l-nom" type="text" style="width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:9px"></div>
+    <div class="field"><label for="l-mail">Correo o WhatsApp</label><input id="l-mail" type="text" style="width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:9px"></div>
+    <div class="sect">Resumen que se envía</div>
+    <textarea id="l-txt" readonly>${esc(summaryText())}</textarea>
+    <div class="row">
+      <button class="btn primary" id="l-send">${CONFIG.leadEndpoint ? 'Enviar solicitud' : 'Copiar solicitud'}</button>
+      <button class="btn" id="l-close">Cerrar</button>
+    </div>
+    <p style="font-size:12px;color:var(--ink-3);margin-bottom:0">${CONFIG.leadEndpoint ? '' : `Pégala en un correo a <b>${esc(CONFIG.contacto)}</b>.`}</p>`;
+  modal.style.display = 'grid';
+  mbox.querySelector('#l-close').onclick = () => modal.style.display = 'none';
+  mbox.querySelector('#l-send').onclick = async () => {
+    const lead = { nombre: mbox.querySelector('#l-nom').value, contacto: mbox.querySelector('#l-mail').value, resumen: summaryText(), entradas: I, ajustes: A, opcion: active, fecha: new Date().toISOString() };
+    if (CONFIG.leadEndpoint) {
+      try { const r = await fetch(CONFIG.leadEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lead) }); if (!r.ok) throw 0; toast('Solicitud enviada'); modal.style.display = 'none'; }
+      catch { toast('No se pudo enviar. Copia el texto y envíalo por correo.'); }
+    } else {
+      const txt = (lead.nombre || lead.contacto ? `De: ${lead.nombre} — ${lead.contacto}\n\n` : '') + lead.resumen;
+      try { await navigator.clipboard.writeText(txt); toast('Solicitud copiada'); } catch { mbox.querySelector('#l-txt').select(); toast('Selecciona el texto y cópialo'); }
+    }
+  };
+};
+modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, 2200); }
+
+document.getElementById('bHome').onclick = () => { select(null); home(); };
+
+/* ---------- arranque y bucle ---------- */
+if (innerWidth < 860) panel.classList.add('min');
+viewOffset();
+rebuild(true); home(false); render();
+if (innerWidth < 860) setTimeout(() => panel.classList.remove('min'), 600);
+
+const clock = new THREE.Clock(), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  spinners.forEach(o => o.rotation.y += dt * .8);
+  if (fly) { const t = Math.min(1, (performance.now() - fly.start) / fly.ms), k = ease(t); camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k); if (t >= 1) fly = null; }
+  controls.update(); renderer.render(scene, camera); labelR.render(scene, camera);
+});
+controls.addEventListener('start', () => { fly = null; });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; viewOffset(); renderer.setSize(innerWidth, innerHeight); labelR.setSize(innerWidth, innerHeight); });
+window.__cfg = { get I() { return I; }, get A() { return A; }, get results() { return results; }, setActive: k => { active = k; rebuild(); render(); }, set: (o) => { Object.assign(I, o); rebuild(true); render(); }, setA: o => { Object.assign(A, o); rebuild(); render(); }, tab: t => { tab = t; render(); }, select: id => select(units3d.find(u => u.id === id), true) };
+</script>
+</body>
+</html>

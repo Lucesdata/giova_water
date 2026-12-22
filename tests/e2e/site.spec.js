@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => { await seedLang(page, 'es'); await offlineF
 
 test.describe('estructura', () => {
   test('seven sections in the requested order, a skip link and one h1', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     // Solo las secciones de primer nivel: el hero lleva dentro «scope» y «cycle».
     await expect(page.locator('main > section')).toHaveCount(7);
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
@@ -46,7 +46,7 @@ test.describe('estructura', () => {
   });
 
   test('the nav numbers follow the page order', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const items = await page.locator('nav a.nav-link').allTextContents();
     expect(items.map((t) => t.replace(/\s+/g, '').trim())).toEqual(
       ['00Inicio', '01Proyectos', '02Perfil', '03Demo', '04Preguntas', '05Contacto']);
@@ -57,7 +57,7 @@ test.describe('estructura', () => {
     ['fr', 'Ingénierie de l’eau', 'Projets', 'Démo'],
   ]) {
     test(`${lang.toUpperCase()}: html lang, h1, nav, demo controls and project cards are translated`, async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       await page.getByRole('button', { name: lang.toUpperCase(), exact: true }).click();
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       await expect(page.locator('h1')).toContainText(h1);
@@ -71,7 +71,7 @@ test.describe('estructura', () => {
 
   test('no console errors or failed requests on load, while scrolling the whole page', async ({ page }) => {
     const problems = watch(page);
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.waitForLoadState('networkidle');
     for (const id of SECTION_IDS) await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     expect(problems).toEqual([]);
@@ -94,7 +94,7 @@ test.describe('anclas y cabecera', () => {
   for (const vp of places) {
     test(`${vp.name}: pulsar un enlace deja el rótulo y el título completos bajo la cabecera`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       for (const id of SECTION_IDS) {
         if (vp.width < 769) { await openMenu(page); await page.locator(`#menu-movil a.menu-link[href="#${id}"]`).click(); }
         else await page.locator(`nav a.nav-link[href="#${id}"]`).click();
@@ -110,7 +110,7 @@ test.describe('anclas y cabecera', () => {
     test(`${vp.name}: abrir la URL con fragmento deja la misma posición`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       for (const id of SECTION_IDS) {
-        await page.goto(`/#${id}`);
+        await page.goto(`/trayectoria/#${id}`);
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1300);
         const p = await placement(page, id);
@@ -122,7 +122,7 @@ test.describe('anclas y cabecera', () => {
   }
 
   test('the offset exists once: scroll-padding from the real header height, no section margins', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const r = await page.evaluate(() => ({
       pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
       nav: document.querySelector('nav').getBoundingClientRect().height,
@@ -133,7 +133,7 @@ test.describe('anclas y cabecera', () => {
   });
 
   test('the active section indicator follows the scroll', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     for (const id of ['proyectos', 'sobre', 'gemelos', 'objetos', 'faq', 'contacto']) {
       await page.locator(`nav a.nav-link[href="#${id}"]`).click();
       await expect(page.locator(`nav a.nav-link[href="#${id}"]`)).toHaveAttribute('aria-current', 'page');
@@ -141,7 +141,7 @@ test.describe('anclas y cabecera', () => {
   });
 
   test('skip link is hidden until focused, then visible, and moves focus to the content', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const skip = page.locator('a.skip-link');
     expect((await skip.boundingBox()).y).toBeLessThan(0);
     await page.keyboard.press('Tab');
@@ -157,7 +157,7 @@ test.describe('anclas y cabecera', () => {
 
 test.describe('movimiento', () => {
   test('entry animations: no blur, ≤ 12 px, ≤ 250 ms, no stagger', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const r = await page.evaluate(() => {
       const el = document.querySelector('.reveal:not(.is-in)') || document.querySelector('.reveal');
       const cs = getComputedStyle(el);
@@ -171,14 +171,14 @@ test.describe('movimiento', () => {
   });
 
   test('content is readable at once when jumping far down (no waiting for an animation)', async ({ page }) => {
-    await page.goto('/#faq');
+    await page.goto('/trayectoria/#faq');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(500);
     await expect.poll(() => page.locator('#faq .reveal').first().evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   });
 
   test('smooth scrolling only when motion is allowed', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('smooth');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
@@ -186,7 +186,7 @@ test.describe('movimiento', () => {
 
   test('with prefers-reduced-motion everything is visible, nothing animates, the demo starts paused', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await expect(page.locator('.reveal:not(.is-in)')).toHaveCount(0);
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity).length);
     expect(running).toBe(0);
@@ -199,7 +199,7 @@ test.describe('movimiento', () => {
   });
 
   test('no scroll hijacking: wheel scrolling moves the page by the wheel delta', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.mouse.move(700, 450);
     const before = await page.evaluate(() => scrollY);
     await page.mouse.wheel(0, 300);
@@ -209,7 +209,7 @@ test.describe('movimiento', () => {
 
 test.describe('proyectos', () => {
   test('selection shows the leachate plants, UAESP monitoring, Montebello and the digital twin first; “Ver todos” reveals the seven', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const cards = page.locator('#proyectos article');
     await expect(cards).toHaveCount(4);
     await expect(cards.locator('h3')).toHaveText(FEATURED);
@@ -226,7 +226,7 @@ test.describe('proyectos', () => {
   });
 
   test('filters keep correct counters and narrow the grid', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const names = await page.locator('#proyectos .filter-btn').allTextContents();
     expect(names.map((n) => n.replace(/\s+/g, ' ').replace(/\s?\[/, ' [').trim())).toEqual(['Todos [7]', 'Agua y saneamiento [5]', 'Digital e IoT [3]']);
     const cards = page.locator('#proyectos article');
@@ -240,7 +240,7 @@ test.describe('proyectos', () => {
   });
 
   test('every card shows title, responsibility, main result and a link to the detail; no budgets', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.getByRole('button', { name: /Ver todos los proyectos/ }).click();
     const cards = page.locator('#proyectos article');
     for (let i = 0; i < 7; i++) {
@@ -254,14 +254,14 @@ test.describe('proyectos', () => {
   });
 
   test('the five budget amounts are not in the main route', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const main = await page.locator('main').innerText();
     expect(main).not.toMatch(/9\.433\.328\.555|9\.544\.068\.544|1\.019\.830\.000|104\.338/);
     await expect(page.locator('#sobre')).not.toContainText('Presupuesto institucional');
   });
 
   test('opening a project: stable URL, structure, Escape closes and returns focus', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const opener = page.locator('#proyectos article a.card-open').nth(2);
     await opener.focus();
     await page.keyboard.press('Enter');
@@ -280,7 +280,7 @@ test.describe('proyectos', () => {
   });
 
   test('a project without photographs says so and keeps its conceptual scheme (IOTIO)', async ({ page }) => {
-    await page.goto('/#proyecto/iotio-telemetria');
+    await page.goto('/trayectoria/#proyecto/iotio-telemetria');
     const modal = page.getByRole('dialog');
     await expect(modal).toContainText('Todavía no hay documentos ni capturas publicados');
     await expect(modal).toContainText('Esquema conceptual');
@@ -288,7 +288,7 @@ test.describe('proyectos', () => {
   });
 
   test('the browser Back button closes the project', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.locator('#proyectos article a.card-open').nth(1).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.goBack();
@@ -302,7 +302,7 @@ test.describe('proyectos', () => {
     ['psmv-rural-inalter', 'PSMV rural · INALTER'],
   ]) {
     test(`direct URL #proyecto/${slug} shows the right project`, async ({ page }) => {
-      await page.goto(`/#proyecto/${slug}`);
+      await page.goto(`/trayectoria/#proyecto/${slug}`);
       const modal = page.getByRole('dialog');
       await expect(modal).toBeVisible();
       await expect(modal.getByRole('heading', { level: 2 })).toHaveText(title);
@@ -314,7 +314,7 @@ test.describe('proyectos', () => {
 
   test('“Compartir proyecto” and “Copiar enlace” use the project URL, not #proyectos', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
-    await page.goto('/#proyecto/gemelo-digital-la-voragine');
+    await page.goto('/trayectoria/#proyecto/gemelo-digital-la-voragine');
     const share = page.getByRole('link', { name: /Compartir proyecto/ });
     const href = decodeURIComponent(await share.getAttribute('href'));
     expect(href).toContain('#proyecto/gemelo-digital-la-voragine');
@@ -323,7 +323,7 @@ test.describe('proyectos', () => {
   });
 
   test('the monitoring project holds the five budget references, distinct and not summed', async ({ page }) => {
-    await page.goto('/#proyecto/monitoreo-automatizacion-uaesp');
+    await page.goto('/trayectoria/#proyecto/monitoreo-automatizacion-uaesp');
     const modal = page.getByRole('dialog');
     for (const tag of ['Presupuesto institucional', 'Presupuesto técnico', 'Presupuesto definitivo 2023', 'Interventoría', 'Meta de entrega']) {
       await expect(modal.getByText(tag, { exact: true })).toBeVisible();
@@ -336,7 +336,7 @@ test.describe('proyectos', () => {
   });
 
   test('the UAESP project shows real photographs with descriptions, phases with status and the role', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const card = page.locator('#proyectos article', { hasText: 'UAESP' }).first();
     await expect(card.locator('img')).toBeVisible();
     await expect(card).toContainText('Fotografía real');
@@ -359,7 +359,7 @@ test.describe('proyectos', () => {
   });
 
   test('cards with a real photograph say so; IOTIO and the sewer plan keep the conceptual scheme', async ({ page }) => {
-    await page.goto('/#proyectos');
+    await page.goto('/trayectoria/#proyectos');
     await page.getByRole('button', { name: /Ver todos los proyectos/ }).click();
     const cards = page.locator('#proyectos article');
     for (const title of ['PTAR y alcantarillado', 'PTAPs rurales · UAESP', '3 plantas de lixiviados', 'Monitoreo y automatización de PTAP rurales']) {
@@ -380,20 +380,20 @@ test.describe('proyectos', () => {
   });
 
   test('the digital twin sheet shows the platform capture and the plant photo, and P-006 only its gallery', async ({ page }) => {
-    await page.goto('/#proyecto/gemelo-digital-la-voragine');
+    await page.goto('/trayectoria/#proyecto/gemelo-digital-la-voragine');
     let modal = page.getByRole('dialog');
     await expect(modal.locator('figure img')).toHaveCount(2);
     await expect(modal.locator('figure figcaption').first()).toContainText('datos simulados');
     await expect(modal).not.toContainText('Todavía no hay documentos');
     await page.keyboard.press('Escape');
-    await page.goto('/#proyecto/psmv-rural-inalter');
+    await page.goto('/trayectoria/#proyecto/psmv-rural-inalter');
     modal = page.getByRole('dialog');
     await expect(modal.locator('figure img')).toHaveCount(1);
     await expect(modal).toContainText('Esquema conceptual');
   });
 
   test('the leachate plants project shows its own photograph on the card and in the sheet', async ({ page }) => {
-    await page.goto('/#proyectos');
+    await page.goto('/trayectoria/#proyectos');
     await page.getByRole('button', { name: /Ver todos los proyectos/ }).click();
     const card = page.locator('#proyectos article', { hasText: '3 plantas de lixiviados' });
     await expect(card.locator('img')).toBeVisible();
@@ -411,13 +411,13 @@ test.describe('proyectos', () => {
 
   test('the UAESP project has no horizontal overflow on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/#proyecto/monitoreo-automatizacion-uaesp');
+    await page.goto('/trayectoria/#proyecto/monitoreo-automatizacion-uaesp');
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await page.evaluate(() => document.querySelector('.modal-panel').scrollWidth <= document.querySelector('.modal-panel').clientWidth + 1)).toBe(true);
   });
 
   test('the “Consultar un proyecto” button in a project closes it and lands on the contact section', async ({ page }) => {
-    await page.goto('/#proyecto/ptaps-rurales-uaesp');
+    await page.goto('/trayectoria/#proyecto/ptaps-rurales-uaesp');
     const modal = page.getByRole('dialog');
     await modal.getByRole('link', { name: 'Consultar un proyecto' }).click();
     await expect(modal).toHaveCount(0);
@@ -428,7 +428,7 @@ test.describe('proyectos', () => {
   });
 
   test('focus stays inside the open project (Tab and Shift+Tab wrap)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.locator('#proyectos article a.card-open').first().click();
     const modal = page.getByRole('dialog');
     const inside = () => page.evaluate(() => document.querySelector('[role=dialog]').contains(document.activeElement));
@@ -439,7 +439,7 @@ test.describe('proyectos', () => {
 
   test('on a phone the project scrolls inside and the close button never leaves the screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/#proyecto/monitoreo-automatizacion-uaesp');
+    await page.goto('/trayectoria/#proyecto/monitoreo-automatizacion-uaesp');
     const close = page.getByRole('button', { name: /Cerrar/ });
     await page.locator('.modal-panel > div').nth(1).evaluate((el) => { el.scrollTop = el.scrollHeight; });
     const box = await close.boundingBox();
@@ -454,7 +454,7 @@ test.describe('proyectos', () => {
 
   test('The digital twin key facts have three cells and no empty fourth one at 390 px', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/#proyecto/gemelo-digital-la-voragine');
+    await page.goto('/trayectoria/#proyecto/gemelo-digital-la-voragine');
     const info = await page.locator('.modal-body dl.cells').evaluate((el) => ({
       children: el.children.length,
       cols: getComputedStyle(el).gridTemplateColumns.split(' ').length,
@@ -467,7 +467,7 @@ test.describe('proyectos', () => {
 test.describe('perfil y trayectoria', () => {
   test('mobile: synthesis before the portrait, portrait ≤ 320 px tall', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const r = await page.evaluate(() => {
       const text = document.querySelector('.profile-text').getBoundingClientRect();
       const card = document.querySelector('.profile-card').getBoundingClientRect();
@@ -479,7 +479,7 @@ test.describe('perfil y trayectoria', () => {
   });
 
   test('desktop: the card sits beside the text and the text plus chronology column is not shorter than it', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const r = await page.evaluate(() => {
       const text = document.querySelector('.profile-text').getBoundingClientRect();
       const tl = document.querySelector('.profile-timeline').getBoundingClientRect();
@@ -492,7 +492,7 @@ test.describe('perfil y trayectoria', () => {
   });
 
   test('the card shows education with the degree year, the licence and that the portrait is illustrative', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const card = page.locator('.profile-card');
     await expect(card).toContainText('UPEC Paris-Est Créteil');
     await expect(card).toContainText('título 2012');
@@ -502,7 +502,7 @@ test.describe('perfil y trayectoria', () => {
   });
 
   test('the chronology comes right after the introduction, most recent first, each job opens and closes', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const [text, tl] = await Promise.all([
       page.locator('.profile-text').boundingBox(), page.locator('.profile-timeline').boundingBox(),
     ]);
@@ -521,7 +521,7 @@ test.describe('perfil y trayectoria', () => {
   });
 
   test('the method section is gone, the contracting note stays and points to the hero chain', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await expect(page.locator('.method-stage')).toHaveCount(0);
     await expect(page.locator('#sobre')).not.toContainText('Cuatro etapas');
     await expect(page.locator('#sobre')).toContainText('Las decisiones de contratación y adjudicación corresponden a cada entidad');
@@ -529,7 +529,7 @@ test.describe('perfil y trayectoria', () => {
   });
 
   test('the profile has no competences block repeating the projects; the chronology lists five roles', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await expect(page.locator('#sobre h3', { hasText: 'Competencias' })).toHaveCount(0);
     await expect(page.locator('#sobre .chip-btn')).toHaveCount(0);
     const roles = await page.locator('#sobre .timeline-row h4').allTextContents();
@@ -540,7 +540,7 @@ test.describe('perfil y trayectoria', () => {
   test('no horizontal overflow in the profile at any width', async ({ page }) => {
     for (const vp of WIDTHS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/#sobre');
+      await page.goto('/trayectoria/#sobre');
       await page.waitForTimeout(300);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), vp.name).toBe(true);
     }
@@ -553,7 +553,7 @@ test.describe('demo de gemelo digital', () => {
   }, label);
 
   test('always shows the illustrative, not-for-sizing label and says it is simulated', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await expect(page.locator('#gemelos')).toContainText('Simulación ilustrativa; no usar para dimensionamiento.');
     await expect(page.locator('#gemelos')).toContainText('Demo · datos simulados');
     for (const name of ['Demanda alta', 'Caudal reducido']) {
@@ -563,7 +563,7 @@ test.describe('demo de gemelo digital', () => {
   });
 
   test('scenarios change values coherently and explain what changed and what to review', async ({ page }) => {
-    await page.goto('/#gemelos');
+    await page.goto('/trayectoria/#gemelos');
     const normalQ = Number(await value(page, 'CAUDAL Q'));
     const normalP = Number(await value(page, 'PRESIÓN P'));
     await page.getByRole('button', { name: 'Demanda alta' }).click();
@@ -579,7 +579,7 @@ test.describe('demo de gemelo digital', () => {
   });
 
   test('pause stops the updates, resume restarts them, reset recovers the initial state', async ({ page }) => {
-    await page.goto('/#gemelos');
+    await page.goto('/trayectoria/#gemelos');
     const sample = async () => Number((/#(\d+)/.exec(await page.locator('#gemelos').innerText()) || [])[1]);
     await expect.poll(sample, { timeout: 5000 }).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Pausar simulación' }).click();
@@ -599,7 +599,7 @@ test.describe('demo de gemelo digital', () => {
   });
 
   test('says it is simulated once, shortly, and explains each scenario in two readable cards', async ({ page }) => {
-    await page.goto('/#gemelos');
+    await page.goto('/trayectoria/#gemelos');
     await expect(page.locator('#gemelos .chip', { hasText: 'Demo · datos simulados' })).toHaveCount(1);
     const intro = await page.locator('#gemelos > p.prose').innerText();
     expect(intro.length).toBeLessThan(330);
@@ -612,7 +612,7 @@ test.describe('demo de gemelo digital', () => {
   });
 
   test('shows the actual twin (La Soledad capture, simulated values) next to the panel and links to its sheet', async ({ page }) => {
-    await page.goto('/#gemelos');
+    await page.goto('/trayectoria/#gemelos');
     const real = page.locator('#gemelos .twin-real');
     await expect(real).toBeVisible();
     await real.scrollIntoViewIfNeeded();
@@ -627,7 +627,7 @@ test.describe('demo de gemelo digital', () => {
 
   test('the demo panel starts higher on a phone and nothing overflows horizontally', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/#gemelos');
+    await page.goto('/trayectoria/#gemelos');
     await page.waitForTimeout(400);
     const top = await page.locator('#gemelos .seg').first().evaluate((el) => el.getBoundingClientRect().top);
     expect(top).toBeLessThan(844 * 1.15);
@@ -635,7 +635,7 @@ test.describe('demo de gemelo digital', () => {
   });
 
   test('the section does not claim a plant connection or a 3D scene', async ({ page }) => {
-    await page.goto('/#gemelos');
+    await page.goto('/trayectoria/#gemelos');
     const t = await page.locator('#gemelos').innerText();
     expect(t).not.toMatch(/LIVE|ONLINE|UPTIME|latencia|tiempo real|en vivo/i);
     await expect(page.locator('#gemelos canvas')).toHaveCount(1);
@@ -645,7 +645,7 @@ test.describe('demo de gemelo digital', () => {
 
 test.describe('FAQ', () => {
   test('answers open and close with the keyboard', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const first = page.locator('#faq details').first();
     await first.locator('summary').focus();
     await page.keyboard.press('Enter');
@@ -657,7 +657,7 @@ test.describe('FAQ', () => {
 
 test.describe('contacto', () => {
   test('invalid submit shows errors; a valid one prepares the email without claiming it was sent', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.route('mailto:*', (r) => r.abort());
     const form = page.locator('#contacto form');
     await expect(form).toContainText('esta página no envía nada');
@@ -685,7 +685,7 @@ test.describe('contacto', () => {
   });
 
   test('no network request is made when the form is submitted', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.route('mailto:*', (r) => r.abort());
     const posts = [];
     page.on('request', (r) => { if (r.method() !== 'GET') posts.push(r.url()); });
@@ -698,7 +698,7 @@ test.describe('contacto', () => {
   });
 
   test('direct channels point at the right destinations; hours in Madrid time; no “React · Vite” in the footer', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const c = page.locator('#contacto');
     await expect(c.locator('a[href="mailto:lucesproject@gmail.com"]')).toBeVisible();
     await expect(c.locator('a[href="tel:+34673506760"]')).toBeVisible();
@@ -711,7 +711,7 @@ test.describe('contacto', () => {
 
   test('mobile: the form is a single column', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const xs = await page.locator('#contacto form input, #contacto form textarea, #contacto form select').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
     expect(new Set(xs).size).toBe(1);
   });
@@ -721,7 +721,7 @@ test.describe('responsive y accesibilidad', () => {
   for (const vp of WIDTHS) {
     test(`${vp.name}: sin desbordamiento horizontal y con objetivos táctiles de 44 px`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       await page.waitForLoadState('networkidle');
       const over = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
@@ -752,7 +752,7 @@ test.describe('responsive y accesibilidad', () => {
   test('the hero is compact: the photo banner does not impose a full-screen height', async ({ page }) => {
     for (const vp of [WIDTHS[4], WIDTHS[1]]) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       const h = await page.locator('.hero').evaluate((el) => el.getBoundingClientRect().height);
       if (vp.width > 1000) expect(h).toBeLessThan(vp.height - 150);
       expect(await page.locator('.hero').evaluate((el) => parseFloat(getComputedStyle(el).minHeight) || 0)).toBe(0);
@@ -760,7 +760,7 @@ test.describe('responsive y accesibilidad', () => {
   });
 
   test('the hero photo sits behind the text on desktop, above it on phones, and is marked illustrative', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const d = await page.evaluate(() => {
       const ph = document.querySelector('.hero-photo').getBoundingClientRect();
       const hero = document.querySelector('.hero').getBoundingClientRect();
@@ -771,7 +771,7 @@ test.describe('responsive y accesibilidad', () => {
     expect(d.overlap).toBe(true);
     await expect(page.locator('.hero-photo-note')).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const m = await page.evaluate(() => ({ ph: document.querySelector('.hero-photo').getBoundingClientRect().height, bottom: document.querySelector('.hero-photo').getBoundingClientRect().bottom, copyTop: document.querySelector('.hero-copy h1').getBoundingClientRect().top }));
     expect(m.ph).toBeLessThanOrEqual(240);
     expect(m.copyTop).toBeGreaterThanOrEqual(m.bottom);
@@ -780,7 +780,7 @@ test.describe('responsive y accesibilidad', () => {
   test('hero text keeps AA contrast over the photo (measured on the rendered pixels)', async ({ page }) => {
     for (const vp of [WIDTHS[4], WIDTHS[3], WIDTHS[1]]) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       await page.addStyleTag({ content: '.hero-copy *{color:transparent!important;border-color:transparent!important;background:transparent!important}.hero-copy .btn{background:transparent!important}' });
       await page.waitForTimeout(300);
       const boxes = await page.evaluate(() => [...document.querySelectorAll('.hero-copy h1, .hero-copy p, .hero-copy .label, .hero-copy .label-accent')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height }; }));
@@ -801,7 +801,7 @@ test.describe('responsive y accesibilidad', () => {
 
   test('360 px: the hero buttons are stacked with room between them', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const [a, b] = await page.locator('.hero-actions a.btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
     expect(b.top).toBeGreaterThan(a.bottom + 8);
     expect(Math.abs(a.left - b.left)).toBeLessThan(1);
@@ -810,7 +810,7 @@ test.describe('responsive y accesibilidad', () => {
   test('the hero shows the real SCADA footage with a visible pause control and no overflow at any width', async ({ page }) => {
     for (const vp of WIDTHS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       const video = page.locator('#inicio figure video');
       await expect(video).toHaveCount(1);
       await expect(video).toHaveJSProperty('muted', true);
@@ -824,7 +824,7 @@ test.describe('responsive y accesibilidad', () => {
   });
 
   test('the pause button stops the footage and play restarts it', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const video = page.locator('#inicio figure video');
     const toggle = page.locator('#inicio figure .hero-video-toggle');
     await toggle.scrollIntoViewIfNeeded();
@@ -837,7 +837,7 @@ test.describe('responsive y accesibilidad', () => {
 
   test('the hero says it is real footage and lists the supervised variables', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await expect(page.locator('#inicio figure')).toContainText('Video real de la UAESP');
     await expect(page.locator('#inicio figure .hero-vars li')).toHaveCount(6);
   });
@@ -846,7 +846,7 @@ test.describe('responsive y accesibilidad', () => {
     const cols = {};
     for (const vp of [WIDTHS[1], WIDTHS[2], WIDTHS[4]]) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       cols[vp.width] = await page.evaluate(() => getComputedStyle(document.querySelector('.projects-grid')).gridTemplateColumns.split(' ').length);
     }
     expect(cols).toEqual({ 390: 1, 768: 2, 1440: 3 });
@@ -854,14 +854,14 @@ test.describe('responsive y accesibilidad', () => {
 
   test('filters are readable on a phone: names and counters are not truncated', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     const clipped = await page.locator('#proyectos .filter-btn').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     expect(clipped).toBe(0);
   });
 
   test('keyboard: skip link is first; the mobile menu traps focus and returns it on close', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await page.keyboard.press('Tab');
     await expect(page.locator('a.skip-link')).toBeFocused();
     const toggle = page.getByRole('button', { name: 'Abrir menú' });
@@ -876,7 +876,7 @@ test.describe('responsive y accesibilidad', () => {
   });
 
   test('keyboard: every interactive element shows a visible focus ring', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press('Tab');
       const ring = await page.evaluate(() => {
@@ -898,7 +898,7 @@ test.describe('anuncios sobre el video SCADA', () => {
   for (const vp of [WIDTHS[1], WIDTHS[2], WIDTHS[4]]) {
     test(`${vp.name}: cada callout cabe en el video y no tapa el botón de pausa`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       await box(page).scrollIntoViewIfNeeded();
       await page.locator('.hero-video-toggle').click();   // fija el cuadro: sin carreras con el ciclo
       for (let i = 0; i < 6; i++) {
@@ -913,7 +913,7 @@ test.describe('anuncios sobre el video SCADA', () => {
   }
 
   test('clic en «Turbiedad» salta a esa variable: callout, aria-pressed y anuncio al lector de pantalla', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await box(page).scrollIntoViewIfNeeded();
     const btn = page.getByRole('button', { name: 'Turbiedad', exact: true });
     await btn.click();
@@ -925,7 +925,7 @@ test.describe('anuncios sobre el video SCADA', () => {
   });
 
   test('el ciclo automático avanza solo y no se anuncia', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await box(page).scrollIntoViewIfNeeded();
     await expect.poll(() => page.locator('#inicio .hero-video video').evaluate((v) => !v.paused)).toBe(true);
     await expect(page.locator('.scada-name')).not.toHaveText('Caudal', { timeout: 6000 });
@@ -933,7 +933,7 @@ test.describe('anuncios sobre el video SCADA', () => {
   });
 
   test('la pausa detiene video y callouts (mismo reloj)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await box(page).scrollIntoViewIfNeeded();
     await expect.poll(() => page.locator('#inicio .hero-video video').evaluate((v) => !v.paused)).toBe(true);
     await page.locator('.hero-video-toggle').click();
@@ -944,7 +944,7 @@ test.describe('anuncios sobre el video SCADA', () => {
 
   test('con movimiento reducido el video no arranca y el callout 01 queda estático y visible', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await box(page).scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
     expect(await page.locator('#inicio .hero-video video').evaluate((v) => v.paused)).toBe(true);
@@ -958,7 +958,7 @@ test.describe('anuncios sobre el video SCADA', () => {
   });
 
   test('el chip dice que son rótulos ilustrativos y que es una grabación; el cierre enlaza a la ficha UAESP', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trayectoria/');
     await box(page).scrollIntoViewIfNeeded();
     await expect(page.locator('.scada-note')).toHaveText('Rótulos ilustrativos');
     await expect(page.locator('.scada-rec')).toContainText('grabación');
@@ -971,7 +971,7 @@ test.describe('anuncios sobre el video SCADA', () => {
   for (const palette of ['instrument', 'teal', 'copper', 'paper']) {
     test(`axe: sin violaciones con el callout visible en la paleta ${palette}`, async ({ page }) => {
       const problems = watch(page);
-      await page.goto('/');
+      await page.goto('/trayectoria/');
       await page.evaluate((p) => document.documentElement.setAttribute('data-palette', p), palette);
       await box(page).scrollIntoViewIfNeeded();
       await page.locator('.hero-video-toggle').click();

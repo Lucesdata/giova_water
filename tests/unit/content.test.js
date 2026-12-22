@@ -21,7 +21,7 @@ describe('contenido público: lo que NO debe aparecer', () => {
     expect(text(lang)).not.toMatch(/Z3214507D|\bNIE\b/);
   });
   it('index.html y README tampoco publican el NIE', () => {
-    for (const f of ['index.html', 'README.md']) {
+    for (const f of ['index.html', 'trayectoria/index.html', 'README.md']) {
       expect(fs.readFileSync(path.join(ROOT, f), 'utf8'), f).not.toMatch(/Z3214507D/);
     }
   });
